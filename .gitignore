@@ -1,0 +1,8 @@
+# Local orchestration state (oh-my-claudecode)
+.omc/
+
+# macOS
+.DS_Store
+
+# Node
+node_modules/

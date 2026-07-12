@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SampleApp 架构图 — 4+1 视图模型</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&family=Patrick+Hand&family=Kalam:wght@400;700&display=swap" rel="stylesheet" crossorigin="anonymous">
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11.15.0/dist/mermaid.min.js" crossorigin="anonymous" integrity="sha384-yQ4mmBBT+vhTAwjFH0toJXNYJ6O4usWnt6EPIdWwrRvx2V/n5lXuDZQwQFeSFydF"></script>
+<script>
+  mermaid.initialize({
+    startOnLoad: false,
+    theme: 'base',
+    look: 'handDrawn',
+    handDrawnSeed: 42,
+    themeVariables: {
+      primaryColor: '#FFF8E1',
+      primaryTextColor: '#3E2723',
+      primaryBorderColor: '#795548',
+      lineColor: '#8D6E63',
+      secondaryColor: '#FFFDE7',
+      tertiaryColor: '#FDF6E3',
+      fontFamily: '"Patrick Hand", "Kalam", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif',
+      fontSize: '15px'
+    },
+    flowchart: { curve: 'basis', padding: 20 },
+    sequence: { actorMargin: 50, boxMargin: 10 }
+  });
+  document.addEventListener('DOMContentLoaded', function() {
+    Promise.race([
+      document.fonts.ready,
+      new Promise(function(resolve){ setTimeout(resolve, 2500); })
+    ]).then(function(){ mermaid.run(); }).catch(function(err) {
+      console.error('[Mermaid] render failed:', err.message || err);
+    });
+  });
+</script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Patrick Hand', 'Kalam', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+    background: #FDF6E3;
+    color: #3E2723;
+    line-height: 1.7;
+  }
+  .page { max-width: 1200px; margin: 0 auto; padding: 48px 40px 80px; }
+
+  /* ═══ Header ═══ */
+  .page-header {
+    border-bottom: 3px dashed #BCAAA4;
+    padding-bottom: 24px;
+    margin-bottom: 32px;
+  }
+  .page-header h1 {
+    font-family: 'Caveat', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', cursive;
+    font-size: 36px;
+    font-weight: 700;
+    color: #3E2723;
+    margin-bottom: 4px;
+    transform: rotate(-0.5deg);
+  }
+  .page-header .subtitle {
+    font-family: 'Patrick Hand', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+    font-size: 16px;
+    color: #8D6E63;
+  }
+
+  /* ═══ TOC ═══ */
+  .toc {
+    background: #FFF9C4;
+    border: 2px dashed #FBC02D;
+    border-radius: 8px 4px 6px 5px;
+    padding: 14px 22px;
+    margin-bottom: 40px;
+    transform: rotate(0.3deg);
+  }
+  .toc h2 {
+    font-family: 'Caveat', 'Noto Sans SC', 'Microsoft YaHei', cursive;
+    font-size: 22px;
+    font-weight: 600;
+    color: #5D4037;
+    margin-bottom: 6px;
+  }
+  .toc ul { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 20px; }
+  .toc li { font-size: 16px; }
+  .toc a {
+    color: #6D4C41;
+    text-decoration: underline wavy #BCAAA4;
+    text-underline-offset: 3px;
+  }
+  .toc a:hover { color: #3E2723; text-decoration-color: #3E2723; }
+  .toc a:focus-visible { outline: 2px dashed #3E2723; outline-offset: 2px; }
+
+  /* ═══ Section ═══ */
+  .section { margin-bottom: 56px; scroll-margin-top: 20px; }
+  .section h2 {
+    font-family: 'Caveat', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', cursive;
+    font-size: 28px;
+    font-weight: 700;
+    margin-bottom: 6px;
+    padding-left: 14px;
+    border-left: 4px solid #8D6E63;
+    color: #3E2723;
+  }
+  .section h3 {
+    font-family: 'Caveat', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', cursive;
+    font-size: 22px;
+    font-weight: 600;
+    margin-top: 24px;
+    margin-bottom: 6px;
+    color: #5D4037;
+  }
+  .section p {
+    font-family: 'Patrick Hand', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+    font-size: 16px;
+    color: #5D4037;
+    margin-bottom: 16px;
+    max-width: 800px;
+  }
+  .section .notes {
+    font-family: 'Patrick Hand', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+    font-size: 15px;
+    color: #5D4037;
+    margin-top: 12px;
+    padding: 12px 18px;
+    background: #FFF9C4;
+    border: 2px dashed #FBC02D;
+    border-radius: 4px 6px 3px 5px;
+    transform: rotate(-0.2deg);
+  }
+  .section .notes strong { color: #3E2723; }
+
+  /* ═══ Figure ═══ */
+  figure.diagram {
+    margin: 16px 0;
+    background: #FFFDE7;
+    border: 2px dashed #BCAAA4;
+    border-radius: 6px 4px 5px 7px;
+    overflow: hidden;
+  }
+  figure.diagram figcaption {
+    font-family: 'Caveat', 'Noto Sans SC', 'Microsoft YaHei', cursive;
+    font-size: 18px;
+    font-weight: 600;
+    color: #5D4037;
+    padding: 8px 16px;
+    background: #FFF8E1;
+    border-bottom: 2px dashed #BCAAA4;
+  }
+  figure.diagram .mermaid {
+    padding: 24px;
+    text-align: center;
+    overflow-x: auto;
+  }
+
+  /* ═══ Table ═══ */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: 'Patrick Hand', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+    font-size: 15px;
+    margin-top: 12px;
+    border: 2px dashed #BCAAA4;
+    border-radius: 4px 6px 3px 5px;
+    overflow: hidden;
+  }
+  caption {
+    font-family: 'Caveat', 'Noto Sans SC', 'Microsoft YaHei', cursive;
+    font-size: 18px;
+    font-weight: 600;
+    color: #5D4037;
+    padding: 8px 14px;
+    background: #FFF8E1;
+    border-bottom: 2px dashed #BCAAA4;
+    text-align: left;
+  }
+  th {
+    background: #3E2723;
+    color: #FFFDE7;
+    font-family: 'Caveat', 'Noto Sans SC', 'Microsoft YaHei', cursive;
+    font-weight: 600;
+    text-align: left;
+    padding: 8px 14px;
+    font-size: 16px;
+  }
+  td {
+    padding: 8px 14px;
+    border-bottom: 2px dashed #BCAAA4;
+    vertical-align: top;
+    color: #5D4037;
+  }
+  tr:last-child td { border-bottom: none; }
+  code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.85em;
+    background: #FFF8E1;
+    padding: 2px 6px;
+    border-radius: 3px 2px 4px 3px;
+    color: #5D4037;
+  }
+
+  /* ═══ Footer ═══ */
+  .page-footer {
+    margin-top: 48px;
+    padding-top: 20px;
+    border-top: 3px dashed #BCAAA4;
+    font-family: 'Patrick Hand', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+    font-size: 14px;
+    color: #8D6E63;
+    text-align: center;
+  }
+
+  /* ═══ Responsive ═══ */
+  @media (max-width: 768px) {
+    .page { padding: 24px 16px 48px; }
+    .page-header h1 { font-size: 28px; }
+    .section h2 { font-size: 22px; }
+    .toc ul { flex-direction: column; gap: 4px; }
+    figure.diagram .mermaid { padding: 12px; }
+    table { font-size: 13px; }
+    th, td { padding: 6px 10px; }
+  }
+
+  /* ═══ Print ═══ */
+  @media print {
+    body { background: #fff; color: #000; font-size: 10pt; }
+    .page { max-width: none; padding: 0; }
+    .toc { display: none; }
+    .section { page-break-inside: avoid; margin-bottom: 24px; }
+    figure.diagram { border: 1px solid #999; page-break-inside: avoid; }
+    figure.diagram figcaption { background: #f0f0f0; }
+    .section .notes { background: #f5f5f5; }
+    th { background: #333; }
+    a[href]::after { content: " (" attr(href) ")"; font-size: 9pt; color: #666; }
+    a[href^="#"]::after { content: none; }
+  }
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<main class="page">
+
+<header class="page-header">
+  <h1>SampleApp 架构图</h1>
+  <div class="subtitle">4+1 视图模型 · C4 Model · Desktop AI console for Runtime runtime · v1.0 · 2026-06</div>
+</header>
+
+<nav class="toc" aria-label="目录导航">
+  <h2>目录</h2>
+  <ul>
+    <li><a href="#sec1">1. 总览 Overview</a></li>
+    <li><a href="#sec2">2. 场景视图 Scenario</a></li>
+    <li><a href="#sec3">3. 逻辑视图 Logical</a></li>
+    <li><a href="#sec4">4. 进程视图 Process</a></li>
+    <li><a href="#sec5">5. 开发视图 Development</a></li>
+    <li><a href="#sec6">6. 物理视图 Physical</a></li>
+    <li><a href="#sec7">7. 架构决策 ADR</a></li>
+  </ul>
+</nav>
+<section class="section" id="sec1" aria-labelledby="sec1-title">
+  <h2 id="sec1-title">1. 总览 Overview</h2>
+  <p>单租户 Windows 桌面 AI 助手，作为 Runtime 运行时的 GUI 控制台。四层进程边界加单向依赖是基础不变式；Gateway 作为所有 AI/session/MCP/agent 操作的唯一运行时枢纽；安全治理门禁不可绕过；Runtime 是会话状态的权威事实来源。</p>
+
+  <div class="notes">
+    <strong>架构意图</strong>：SampleApp 是单租户 Windows 桌面 AI 助手，作为 Runtime 运行时的 GUI 控制台。六个核心设计力量：（1）<strong>四层进程边界</strong>（Renderer / Preload / Main / Runtime Runtime）且依赖方向单向；（2）<strong>Gateway</strong> 作为所有 AI/session/MCP/agent 操作的唯一运行时枢纽；（3）不可绕过的<strong>安全治理门禁</strong>（SecurityEngine + Audit plugin）包裹每一个 agent 工具调用；（4）<strong>Runtime</strong> 作为会话状态的权威事实来源，桌面应用为投影；（5）环境驱动的<strong>构建通道选择</strong>（default / yellow / blue）从单一代码库产出三个部署变体；（6）<strong>捆绑运行时模型</strong>，Runtime、SecurityEngine 规则、内置技能与 MCP bridge 随单一 NSIS 安装包一同发布。
+  </div>
+
+  <p>5 视图 · 4 进程边界 · 12 用例 · 15 组件 · 11 ADR</p>
+
+  <h3>系统上下文 C4 Level 1</h3>
+  <figure class="diagram">
+    <figcaption>Figure 1: 系统上下文 C4 Level 1</figcaption>
+    <div class="mermaid">
+flowchart TB
+  user[End User]
+  app[SampleApp 桌面应用<br/>Electron + React AI 助手<br/>Gateway · SecurityEngine · AuditService · ToolProxy · IPC]
+  oc["Runtime 运行时<br/>Spawn subprocess · WS JSON-RPC<br/>Session/Tool/MCP 管理"]
+  ai["AI Provider API<br/>外部 HTTPS<br/>Anthropic/OpenAI/Google/..."]
+  mcp["MCP 服务器<br/>外部 stdio/HTTP<br/>Tool 执行服务器"]
+  yellow[Enterprise zone后端<br/>internal-backend.example.com<br/>Enterprise build only]
+  update[更新服务器<br/>OSS CDN + GitHub<br/>ReleasePlatform Blue]
+  user -->|interaction| app
+  app -->|WS :18080| oc
+  app -.->|HTTPS| ai
+  app -.->|stdio/HTTP| mcp
+  app -.->|HTTPS Yellow| yellow
+  app -.->|HTTPS| update
+    </div>
+  </figure>
+
+  <h3>Container 图 C4 Level 2</h3>
+  <figure class="diagram">
+    <figcaption>Figure 2: Container 图 (C4 Level 2)</figcaption>
+    <div class="mermaid">
+flowchart TB
+  subgraph desktop[Windows 桌面]
+    subgraph matrixApp[SampleApp 应用]
+      renderer[Electron 渲染进程<br/>React UI · Zustand Store<br/>通过 Preload 消费 IPC]
+      preload[Preload 桥接<br/>白名单 IPC · N invoke · contextBridge]
+      mainProc[Electron 主进程<br/>Gateway · SecurityEngine · AuditService<br/>ToolProxy · IPC · Updater]
+    end
+    AuditService["AuditService<br/>WS :18090 审计确认"]
+    ToolProxy["ToolProxy<br/>HTTP :8080 头注入"]
+    Runtime["Runtime 子进程<br/>Session/Tool/MCP<br/>WS :18080"]
+    playwright[tool-playwright<br/>浏览器自动化 stdio]
+  end
+  renderer -->|IPC| preload
+  preload -->|429 ch| mainProc
+  mainProc -->|WS :18090| AuditService
+  mainProc -->|HTTP :8080| ToolProxy
+  mainProc -->|WS JSON-RPC| Runtime
+  Runtime -->|stdio| playwright
+    </div>
+  </figure>
+
+  <h3>架构风格</h3>
+  <table>
+    <caption>Table 1: 架构风格</caption>
+    <thead>
+      <tr><th scope="col">风格</th><th scope="col">应用位置</th><th scope="col">权衡</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>分层架构 Layered</td><td>四层进程边界（Renderer/Preload/Main/Runtime）</td><td>单向依赖保证安全；代价是跨层必须经 IPC/Gateway</td></tr>
+      <tr><td>客户端-服务端</td><td>Gateway ↔ Runtime（WS JSON-RPC）</td><td>明确请求-响应；代价是崩溃需重连</td></tr>
+      <tr><td>插件架构 Plugin</td><td>Audit/TaskRunner plugin 在 Runtime 进程内</td><td>可扩展隔离；代价是无法直接访问 Electron IPC</td></tr>
+      <tr><td>管道-过滤器</td><td>SecurityEngine 检测管线（detect→rule→LLM→fuse→decide→audit）</td><td>可组合可审计；代价是步骤固定</td></tr>
+      <tr><td>仓库-星型 Hub-Spoke</td><td>Gateway 作为运行时枢纽</td><td>单点控制统一契约；代价是 Gateway 故障 = 全局故障</td></tr>
+    </tbody>
+  </table>
+
+  <h3>跨视图架构模型</h3>
+  <table>
+    <caption>Table 2: 跨视图架构模型</caption>
+    <thead>
+      <tr><th scope="col">架构概念</th><th scope="col">场景</th><th scope="col">逻辑</th><th scope="col">运行时</th><th scope="col">开发</th><th scope="col">物理</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>四层进程边界</td><td>EndUser→App→OC</td><td>能力尊重层级所有权</td><td>链路跨层经 IPC/Gateway/WS</td><td>组件映射层级</td><td>部署单元映射层级</td></tr>
+      <tr><td>Gateway 运行时枢纽</td><td>所有场景经 Gateway</td><td>Conversation 依赖 Gateway</td><td>GM 启动 Runtime</td><td>@app/gateway</td><td>WS JSON-RPC</td></tr>
+      <tr><td>安全治理门禁</td><td>UC-6 包裹所有工具场景</td><td>横切能力不可绕过</td><td>WS 确认循环 fail-closed</td><td>@app/SecurityEngine 独立</td><td>AuditService :18090</td></tr>
+      <tr><td>Runtime 会话权威</td><td>UC-1 主路径委托</td><td>ChatSession 来源=RPC</td><td>子进程拥有状态</td><td>@app/gateway RPC</td><td>运行时捆绑安装包</td></tr>
+      <tr><td>构建通道分歧</td><td>UC-11/UC-7 按通道</td><td>不按通道拆分能力</td><td>环境驱动功能开关</td><td>.env.yellow/.env.blue</td><td>三个安装包变体</td></tr>
+      <tr><td>捆绑运行时模型</td><td>UC-1/4/5 依赖绑定</td><td>对象由捆绑运行时拥有</td><td>随安装包发布</td><td>resources/ 数据</td><td>NSIS 捆绑全部</td></tr>
+      <tr><td>ACPX 缺口</td><td>UC-12 已记录不可执行</td><td>能力是缺口</td><td>无运行时链路</td><td>acpx/ 缺失</td><td>acpx npm 未定义</td></tr>
+    </tbody>
+  </table>
+</section>
+<section class="section" id="sec2" aria-labelledby="sec2-title">
+  <h2 id="sec2-title">2. 场景视图 Scenario</h2>
+  <p>4+1 用例驱动视图——产出用例的参与者、用例、路径、分支与验收语义。此视图是其他四个视图的事实来源。12 用例 · 11 参与者 · 7 缺口。</p>
+
+  <h3>参与者</h3>
+  <table>
+    <caption>Table 3: 参与者</caption>
+    <thead>
+      <tr><th scope="col">参与者</th><th scope="col">目标</th><th scope="col">职责</th><th scope="col">边界</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>End User</td><td>通过 AI 对话完成任务</td><td>发起对话、配置 provider/skill/MCP、审批风险决策</td><td>桌面 App</td></tr>
+      <tr><td>Runtime Runtime</td><td>执行 AI session、tool call</td><td>Session 生命周期、tool 分发、MCP 管理</td><td>派生子进程</td></tr>
+      <tr><td>AI Provider</td><td>提供模型补全</td><td>接收 prompt 返回补全</td><td>外部 HTTPS</td></tr>
+      <tr><td>MCP Server</td><td>提供 tool 能力</td><td>接收 tool call 返回结果</td><td>外部 stdio/HTTP</td></tr>
+      <tr><td>SecurityEngine</td><td>风险检测、评分、决策</td><td>运行 interceptor pipeline</td><td>主进程独立包</td></tr>
+      <tr><td>Audit Plugin</td><td>实时 tool call 风险评估</td><td>Hook before_tool_call、WS 请求用户确认</td><td>Runtime 插件</td></tr>
+      <tr><td>TaskRunner</td><td>执行长时间自主任务</td><td>激活/恢复 monitor mode</td><td>Runtime 插件</td></tr>
+      <tr><td>Agent</td><td>将 agent 人格化</td><td>绑定 session 按角色配置</td><td>Runtime agent 配置</td></tr>
+      <tr><td>Yellow Backend</td><td>企业 MCP 市场 session 共享</td><td>HTTP API</td><td>外部 HTTPS</td></tr>
+      <tr><td>App Updater</td><td>交付新版本</td><td>检查更新下载安装</td><td>外部 CDN/ReleasePlatform</td></tr>
+      <tr><td>Floating Window</td><td>快速访问助手叠加层</td><td>边缘吸附径向菜单</td><td>独立 renderer 进程</td></tr>
+    </tbody>
+  </table>
+
+  <h3>用例 Use Cases</h3>
+  <table>
+    <caption>Table 4: 用例 Use Cases</caption>
+    <thead>
+      <tr><th scope="col">用例</th><th scope="col">参与者</th><th scope="col">目标</th><th scope="col">前置条件</th><th scope="col">范围</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>UC-1 多轮对话</td><td>End User</td><td>带 tool call 的聊天获取 AI 协助</td><td>Gateway 已连接</td><td>不含 UC-12</td></tr>
+      <tr><td>UC-2 频道集成</td><td>End User</td><td>连接 IM 频道中继消息</td><td>凭据可用</td><td>不含频道侧协议</td></tr>
+      <tr><td>UC-3 定时任务</td><td>End User</td><td>创建 cron 定时触发 AI 任务</td><td>Gateway 运行中</td><td>不含 cron 交付内部</td></tr>
+      <tr><td>UC-4 技能市场</td><td>End User</td><td>浏览安装卸载 skill</td><td>Gateway 运行中</td><td>不含 skill 编写</td></tr>
+      <tr><td>UC-5 MCP 配置</td><td>End User</td><td>配置 MCP server 扩展 tool 能力</td><td>MCP 配置有效</td><td>不含 MCP 实现</td></tr>
+      <tr><td>UC-6 安全风险决策</td><td>SecurityEngine/Audit</td><td>用户确认门控 medium+ 风险</td><td>SecurityEngine 已初始化</td><td>不含未路由操作</td></tr>
+      <tr><td>UC-7 App 自更新</td><td>Updater</td><td>下载并安装新版本</td><td>更新通道已配置</td><td>不含 OS 级包管理</td></tr>
+      <tr><td>UC-8 浮动助手</td><td>End User</td><td>浮动球快速访问 AI</td><td>主窗口运行中</td><td>不含完整聊天</td></tr>
+      <tr><td>UC-9 数字员工</td><td>End User</td><td>实例化管理 agent 人格</td><td>Agent 配置可用</td><td>不含角色编写</td></tr>
+      <tr><td>UC-10 代码质量</td><td>End User</td><td>运行 seccode/secfunc/STRIDE</td><td>处理器已注册</td><td>不含自动修复</td></tr>
+      <tr><td>UC-11 Session 共享</td><td>End User</td><td>通过企业后端共享 session</td><td>Enterprise zone构建</td><td>不含跨租户</td></tr>
+      <tr><td>UC-12 编码分发 GAP</td><td>End User</td><td>路由 /code 到专属 agent</td><td>尚未实现</td><td>整个用例缺口</td></tr>
+    </tbody>
+  </table>
+
+  <h3>参与者 x 用例矩阵</h3>
+  <table>
+    <caption>Table 5: 参与者 x 用例矩阵</caption>
+    <thead>
+      <tr>
+        <th scope="col">Actor</th><th scope="col">UC-1 对话</th><th scope="col">UC-2 频道</th><th scope="col">UC-3 Cron</th><th scope="col">UC-4 Skills</th><th scope="col">UC-5 MCP</th><th scope="col">UC-6 安全</th><th scope="col">UC-7 更新</th><th scope="col">UC-8 浮动</th><th scope="col">UC-9 角色</th><th scope="col">UC-10 治理</th><th scope="col">UC-11 共享</th><th scope="col">UC-12 编码</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>End User</td><td>*</td><td>*</td><td>*</td><td>*</td><td>*</td><td>*</td><td>*</td><td>*</td><td>*</td><td>*</td><td>*</td><td>gap</td></tr>
+      <tr><td>Runtime</td><td>*</td><td></td><td>*</td><td>*</td><td>*</td><td></td><td></td><td></td><td>*</td><td></td><td></td><td>gap</td></tr>
+      <tr><td>AI Provider</td><td>*</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>MCP Server</td><td>*</td><td></td><td></td><td></td><td>*</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>SecurityEngine</td><td></td><td></td><td></td><td></td><td></td><td>*</td><td></td><td></td><td></td><td>*</td><td></td><td></td></tr>
+      <tr><td>Audit Plugin</td><td></td><td></td><td></td><td></td><td></td><td>*</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>TaskRunner</td><td>*</td><td></td><td></td><td></td><td></td><td>*</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>Agent</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>*</td><td></td><td></td><td></td></tr>
+      <tr><td>Yellow Backend</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>*</td><td></td></tr>
+      <tr><td>App Updater</td><td></td><td></td><td></td><td></td><td></td><td></td><td>*</td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>Floating Window</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>*</td><td></td><td></td><td></td><td></td></tr>
+    </tbody>
+  </table>
+
+  <h3>场景缺口</h3>
+  <table>
+    <caption>Table 6: 场景缺口</caption>
+    <thead>
+      <tr><th scope="col">缺口</th><th scope="col">受影响场景</th><th scope="col">重要性</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>UC-12 编码分发未实现</td><td>UC-12</td><td>仅文档规范；不能声称 /code 可执行</td></tr>
+      <tr><td>并发 TaskRunner + Audit 边界</td><td>UC-1, UC-6</td><td>refCount + TTL 已实现但并发语义未文档化</td></tr>
+      <tr><td>Provider token 轮换</td><td>UC-1</td><td>secure-storage 存在但轮换未建模</td></tr>
+      <tr><td>Enterprise backend SLA</td><td>UC-11</td><td>未定义重试/SLA</td></tr>
+      <tr><td>macOS/Linux 访问</td><td>全部</td><td>无跨平台场景</td></tr>
+      <tr><td>LLM 辅助风险判断</td><td>UC-6</td><td>LLM 引擎已禁用无启用场景</td></tr>
+      <tr><td>CI/CD 管线</td><td>UC-7</td><td>无 workflow 文件</td></tr>
+    </tbody>
+  </table>
+</section>
+<section class="section" id="sec3" aria-labelledby="sec3-title">
+  <h2 id="sec3-title">3. 逻辑视图 Logical</h2>
+  <p>从场景视图推导能力边界、领域对象、状态、关系和不变式。稳定五个视图必须保持的逻辑关注点分离。12 能力边界 · 15 领域对象 · 6 状态生命周期 · 7 不变式。</p>
+
+  <h3>能力边界</h3>
+  <table>
+    <caption>Table 7: 能力边界</caption>
+    <thead>
+      <tr><th scope="col">能力</th><th scope="col">职责</th><th scope="col">输入</th><th scope="col">输出</th><th scope="col">明确不拥有</th><th scope="col">来源</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>对话</td><td>投影交互 AI 聊天 session</td><td>用户消息 + workspace</td><td>助手响应 + tool 面板</td><td>provider 路由</td><td>UC-1</td></tr>
+      <tr><td>通道集成</td><td>管理 IM 通道连接</td><td>通道凭证</td><td>中继消息</td><td>通道侧协议</td><td>UC-2</td></tr>
+      <tr><td>任务自动化</td><td>调度 cron 任务</td><td>cron 调度</td><td>任务执行 + 交付</td><td>执行语义</td><td>UC-3</td></tr>
+      <tr><td>技能市场</td><td>浏览安装卸载 skills</td><td>市场查询</td><td>可用 skill</td><td>skill 编写</td><td>UC-4</td></tr>
+      <tr><td>工具可扩展性</td><td>配置 MCP server</td><td>MCP 配置</td><td>工具目录</td><td>工具调用</td><td>UC-5</td></tr>
+      <tr><td>安全治理</td><td>风险检测决策审计</td><td>tool call + 上下文</td><td>处置 + 审计日志</td><td>工具执行</td><td>UC-6</td></tr>
+      <tr><td>发布操作</td><td>检查下载安装更新</td><td>更新通道配置</td><td>已安装新版本</td><td>OS 级包管理</td><td>UC-7</td></tr>
+      <tr><td>浮动助手</td><td>浮动球快速访问</td><td>热键触发</td><td>overlay 操作完成</td><td>完整聊天</td><td>UC-8</td></tr>
+      <tr><td>Agent 生态</td><td>管理 agent 角色</td><td>角色 + workspace</td><td>可用 agent</td><td>角色编写</td><td>UC-9</td></tr>
+      <tr><td>开发治理</td><td>运行质量扫描</td><td>扫描请求</td><td>质量报告</td><td>自动修复</td><td>UC-10</td></tr>
+      <tr><td>协作 Yellow</td><td>共享 session</td><td>session + 接收者</td><td>session 交付</td><td>跨租户</td><td>UC-11</td></tr>
+      <tr><td>编码分发 GAP</td><td>路由 /code 任务</td><td>/code 命令</td><td>任务分发</td><td>未实现</td><td>UC-12</td></tr>
+    </tbody>
+  </table>
+
+  <figure class="diagram">
+    <figcaption>Figure 3: 能力边界图</figcaption>
+    <div class="mermaid">
+flowchart TB
+  subgraph security["安全治理 — 横切门控 (non-bypassable)"]
+    conv["对话 Conversation<br/>中心能力 — OC 是权威"]
+    chan["通道集成"]
+    cron["任务自动化"]
+    skill["技能市场"]
+    mcp["工具可扩展性 MCP"]
+    release["发布操作"]
+    floating["浮动助手"]
+    agent["Agent 生态"]
+    quality["开发治理"]
+    collab["协作 (Yellow)"]
+    coding["编码分发 (GAP)"]
+  end
+  conv -->|委托| chan
+  conv -->|委托| cron
+  conv -->|委托| skill
+  conv -->|委托| mcp
+  conv -->|委托| floating
+  conv -->|委托| agent
+  conv -->|委托| release
+  conv -->|委托| quality
+  conv -->|委托| collab
+  conv -.->|gap| coding
+    </div>
+  </figure>
+
+  <h3>领域对象</h3>
+  <table>
+    <caption>Table 8: 领域对象</caption>
+    <thead>
+      <tr><th scope="col">对象</th><th scope="col">含义</th><th scope="col">归属</th><th scope="col">关键关系</th><th scope="col">事实来源</th><th scope="col">不变式</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>ChatSession</td><td>AI 对话线程</td><td>对话</td><td>1→多个 ChatMessage</td><td>Gateway RPC</td><td>OC 是权威</td></tr>
+      <tr><td>ChatMessage</td><td>session 单条消息</td><td>对话</td><td>归属 ChatSession</td><td>Gateway RPC</td><td>生成中 streaming</td></tr>
+      <tr><td>ToolStatus</td><td>工具调用状态</td><td>对话</td><td>归属 ChatMessage</td><td>Gateway 事件</td><td></td></tr>
+      <tr><td>CronTask</td><td>定时 AI 任务</td><td>任务自动化</td><td>归属 ChatSession</td><td>main config-store</td><td>调度受尊重</td></tr>
+      <tr><td>ProviderConfig</td><td>Provider 配置</td><td>对话</td><td>归属 ChatSession</td><td>builtin-providers.json</td><td>内置只读</td></tr>
+      <tr><td>AgentSummary</td><td>session agent 摘要</td><td>Agent 生态</td><td>每 session 0..1</td><td>main manifest</td><td></td></tr>
+      <tr><td>AgentManifest</td><td>agent manifest</td><td>Agent 生态</td><td>1→1 AgentSummary</td><td>main manifest</td><td>identityHash</td></tr>
+      <tr><td>AuditLogEntry</td><td>SecurityEngine 审计日志</td><td>安全治理</td><td>独立</td><td>main FS</td><td>3000 自动归档</td></tr>
+      <tr><td>CommandLogEntry</td><td>Audit plugin 日志</td><td>安全治理</td><td>独立</td><td>OC plugin FS</td><td>6 结果标记</td></tr>
+      <tr><td>MCP 注册表</td><td>已配置 MCP</td><td>工具可扩展性</td><td>独立</td><td>mcp-servers.json</td><td>用户覆盖默认</td></tr>
+      <tr><td>RiskDecision</td><td>风险评估结果</td><td>安全治理</td><td>每个动作</td><td>SecurityEngine 管线</td><td>处置是终态</td></tr>
+      <tr><td>AppUpdateState</td><td>自更新状态</td><td>发布操作</td><td>独立</td><td>main + CDN</td><td>按通道区分</td></tr>
+      <tr><td>Role</td><td>agent 角色</td><td>Agent 生态</td><td>0..多个 DE</td><td>main/市场</td><td></td></tr>
+      <tr><td>DigitalEmployee</td><td>实例化 agent</td><td>Agent 生态</td><td>归属 Role</td><td>main 注册表</td><td></td></tr>
+      <tr><td>QualityReport</td><td>质量扫描结果</td><td>开发治理</td><td>独立</td><td>main</td><td></td></tr>
+    </tbody>
+  </table>
+
+  <h3>状态生命周期</h3>
+
+  <h3>Gateway 连接状态机</h3>
+  <figure class="diagram">
+    <figcaption>Figure 4: Gateway 连接状态机</figcaption>
+    <div class="mermaid">
+stateDiagram-v2
+  [*] --> idle
+  idle --> connecting: 请求连接
+  connecting --> connected: 握手成功
+  connecting --> disconnected: 握手失败
+  connected --> reconnecting: 连接丢失
+  reconnecting --> connected: 重试成功
+  reconnecting --> disconnected: 重试耗尽
+  disconnected --> connecting: 手动重试
+    </div>
+  </figure>
+
+  <table>
+    <caption>Table 9: Gateway 连接状态详情</caption>
+    <thead>
+      <tr><th scope="col">状态</th><th scope="col">进入</th><th scope="col">退出</th><th scope="col">禁止</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>idle</td><td>应用启动</td><td>请求连接</td><td>idle→connected（必经 connecting）</td></tr>
+      <tr><td>connecting</td><td>请求连接</td><td>握手成功/失败</td><td>connecting→reconnecting（必先 connected）</td></tr>
+      <tr><td>connected</td><td>握手成功</td><td>连接丢失/断开</td><td>connected→idle（必经 reconnecting）</td></tr>
+      <tr><td>reconnecting</td><td>连接丢失</td><td>重试成功/耗尽</td><td>reconnecting→idle</td></tr>
+      <tr><td>disconnected</td><td>握手失败/重试耗尽</td><td>手动重试</td><td>disconnected→connected（必经 connecting）</td></tr>
+    </tbody>
+  </table>
+
+  <h3>审计模式</h3>
+  <table>
+    <caption>Table 10: 审计模式 — 2 状态</caption>
+    <thead>
+      <tr><th scope="col">状态</th><th scope="col">进入</th><th scope="col">退出</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>active mode</td><td>应用启动/TaskRunner 停止</td><td>TaskRunner 激活/恢复</td></tr>
+      <tr><td>monitor mode</td><td>TaskRunner 激活/恢复</td><td>TaskRunner 停止/60s TTL</td></tr>
+    </tbody>
+  </table>
+
+  <h3>风险等级</h3>
+  <table>
+    <caption>Table 11: 风险等级 — 5 状态</caption>
+    <thead>
+      <tr><th scope="col">状态</th><th scope="col">进入条件</th><th scope="col">终态</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>none</td><td>评分 &lt;1</td><td>是</td></tr>
+      <tr><td>low</td><td>评分 1–49</td><td>是</td></tr>
+      <tr><td>medium</td><td>评分 50–79</td><td>是</td></tr>
+      <tr><td>high</td><td>评分 80–99</td><td>是</td></tr>
+      <tr><td>critical</td><td>评分 100</td><td>是</td></tr>
+    </tbody>
+  </table>
+
+  <h3>处置 Disposition</h3>
+  <table>
+    <caption>Table 12: 处置 Disposition — 4 状态</caption>
+    <thead>
+      <tr><th scope="col">状态</th><th scope="col">进入</th><th scope="col">退出</th><th scope="col">禁止</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>pass</td><td>风险 none</td><td>终态</td><td>pass→block</td></tr>
+      <tr><td>log_pass</td><td>风险 low</td><td>终态</td><td></td></tr>
+      <tr><td>confirm</td><td>风险 medium/high</td><td>用户响应</td><td>→pass/block</td></tr>
+      <tr><td>block</td><td>critical/拒绝/WS 超时</td><td>终态</td><td>block→pass</td></tr>
+    </tbody>
+  </table>
+
+  <h3>更新状态</h3>
+  <table>
+    <caption>Table 13: 更新状态 — 5 状态</caption>
+    <thead>
+      <tr><th scope="col">状态</th><th scope="col">进入</th><th scope="col">退出</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>idle</td><td>启动/无更新</td><td>请求检查</td></tr>
+      <tr><td>checking</td><td>请求检查</td><td>有/无更新</td></tr>
+      <tr><td>downloading</td><td>有更新</td><td>完成/错误</td></tr>
+      <tr><td>downloaded</td><td>下载完成</td><td>安装/重启</td></tr>
+      <tr><td>error</td><td>任何失败</td><td>重试</td></tr>
+    </tbody>
+  </table>
+
+  <h3>构建通道</h3>
+  <table>
+    <caption>Table 14: 构建通道 — 3 状态</caption>
+    <thead>
+      <tr><th scope="col">通道</th><th scope="col">进入</th><th scope="col">退出</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>default</td><td>无 MODE 变量</td><td>设置变量</td></tr>
+      <tr><td>yellow</td><td>MODE=yellow</td><td>取消变量</td></tr>
+      <tr><td>blue</td><td>MODE=blue</td><td>取消变量</td></tr>
+    </tbody>
+  </table>
+
+  <h3>不变式</h3>
+  <table>
+    <caption>Table 15: 不变式</caption>
+    <thead>
+      <tr><th scope="col">不变式</th><th scope="col">来源</th><th scope="col">违反风险</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Runtime 是会话权威</td><td>UC-1; ChatSession 来源=Gateway RPC</td><td>重连状态不一致</td></tr>
+      <tr><td>每个 tool call 经安全治理</td><td>UC-6; SecurityEngine+Audit 不可绕过</td><td>绕过风险决策审计</td></tr>
+      <tr><td>处置是最终决定</td><td>UC-6; pass/confirm/block</td><td>覆盖处置破坏门控</td></tr>
+      <tr><td>critical fail-closed</td><td>UC-6; 5 个 fail-closed 场景</td><td>超时执行 critical 违反 OWASP</td></tr>
+      <tr><td>审计日志必须写入</td><td>UC-6; process() 管线末端</td><td>审计缺失破坏合规</td></tr>
+      <tr><td>构建通道环境驱动</td><td>UC-7; .env</td><td>代码分支碎片化</td></tr>
+      <tr><td>Provider 单一数据源</td><td>providers.ts</td><td>UI/运行时不一致</td></tr>
+    </tbody>
+  </table>
+</section>
+<section class="section" id="sec4" aria-labelledby="sec4-title">
+  <h2 id="sec4-title">4. 进程视图 Process</h2>
+  <p>从场景路径和逻辑边界推导运行时协作、交接、审批、回执、状态推进和故障闭环模型。Gateway 是单一运行时枢纽。12 运行时链路 · 8 交接 · 7 回执 · 13 故障分支。</p>
+
+  <h3>主运行时链路</h3>
+  <table>
+    <caption>Table 16: 主运行时链路</caption>
+    <thead>
+      <tr><th scope="col">链路</th><th scope="col">触发</th><th scope="col">来源</th><th scope="col">目标</th><th scope="col">传输内容</th><th scope="col">完成条件</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>聊天请求</td><td>用户发消息</td><td>渲染进程</td><td>Preload→Main→GatewayManager</td><td>出站消息+workspace</td><td>助手响应已渲染</td></tr>
+      <tr><td>Gateway RPC</td><td>聊天转发</td><td>GatewayManager</td><td>Runtime WS JSON-RPC</td><td>JSON-RPC 2.0</td><td>RPC 响应已接收</td></tr>
+      <tr><td>AI Provider</td><td>Gateway 路由</td><td>Runtime</td><td>AI Provider HTTPS</td><td>Prompt+认证</td><td>收到补全</td></tr>
+      <tr><td>工具调用</td><td>AI 请求工具</td><td>Runtime</td><td>MCP 服务器 stdio/HTTP</td><td>工具调用负载</td><td>返回工具结果</td></tr>
+      <tr><td>安全评估</td><td>Agent tool call</td><td>Audit Plugin</td><td>SecurityEngine/AuditService</td><td>工具调用+上下文</td><td>返回处置</td></tr>
+      <tr><td>用户确认</td><td>Medium+ 风险</td><td>Audit Plugin</td><td>WS :18090→IPC→Renderer</td><td>确认请求</td><td>返回用户决策</td></tr>
+      <tr><td>Gateway 事件</td><td>OC 事件</td><td>Runtime</td><td>GatewayManager→IPC→Renderer</td><td>状态/消息/通知</td><td>Store 已更新</td></tr>
+      <tr><td>MCP 代理</td><td>需头注入</td><td>Runtime</td><td>ToolProxy HTTP :8080</td><td>代理 HTTP</td><td>返回 MCP 响应</td></tr>
+      <tr><td>playwright</td><td>浏览器自动化</td><td>Runtime</td><td>tool-playwright stdio</td><td>MCP tool call</td><td>返回工具结果</td></tr>
+      <tr><td>Enterprise backend</td><td>市场/共享</td><td>Main Process</td><td>internal-backend.example.com</td><td>HTTP</td><td>HTTP 响应</td></tr>
+      <tr><td>更新检查</td><td>定期/手动</td><td>Main Process</td><td>OSS/GitHub/ReleasePlatform</td><td>版本检查</td><td>有/无更新</td></tr>
+      <tr><td>TaskRunner 模式</td><td>激活/停止</td><td>TaskRunner Plugin</td><td>Audit Plugin (进程内)</td><td>audit_setMode</td><td>模式已设置</td></tr>
+    </tbody>
+  </table>
+
+  <h3>UC-1 对话请求链路</h3>
+  <figure class="diagram">
+    <figcaption>Figure 5: UC-1 对话请求链路</figcaption>
+    <div class="mermaid">
+flowchart LR
+  U[End User] --> R[Renderer] --> P[Preload] --> M[Main IPC] --> GM[GatewayManager] -->   OC["Runtime :18080"] --> AI[AI Provider]
+    </div>
+  </figure>
+  <div class="notes"><strong>说明</strong>：streaming 事件反向回流至 Renderer Store → UI 渲染</div>
+
+  <h3>UC-6 安全确认链路</h3>
+  <figure class="diagram">
+    <figcaption>Figure 6: UC-6 安全确认链路</figcaption>
+    <div class="mermaid">
+flowchart LR
+  TC[Agent tool call] --> AP[Audit Plugin] --> RE[规则引擎] --> RISK{Medium+ 风险}
+  RISK -->|Yes|   AS["AuditService :18090"]
+  AS --> MI[Main IPC]
+  MI --> RD[Renderer 对话框]
+  RD --> UD[用户决策]
+  UD -->   DISP["处置 执行/阻止"]
+    </div>
+  </figure>
+  <div class="notes"><strong>说明</strong>：WS 100 分钟超时 → 关键风险 fail-closed</div>
+
+  <h3>交接与审批</h3>
+  <table>
+    <caption>Table 17: 交接与审批</caption>
+    <thead>
+      <tr><th scope="col">交接</th><th scope="col">发起方</th><th scope="col">接收方</th><th scope="col">含义</th><th scope="col">接受路径</th><th scope="col">拒绝/退回</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>聊天请求交接</td><td>渲染进程</td><td>Gateway</td><td>消息转发运行时</td><td>RPC+事件</td><td>断开→重连</td></tr>
+      <tr><td>工具调用交接</td><td>Runtime</td><td>MCP 服务器</td><td>AI 请求工具执行</td><td>工具结果</td><td>工具错误</td></tr>
+      <tr><td>风险确认审批</td><td>Audit Plugin</td><td>最终用户</td><td>Medium+需决策</td><td>允许→执行</td><td>拒绝→阻止；超时→fail-closed</td></tr>
+      <tr><td>SecurityEngine 处置交接</td><td>SecurityEngine</td><td>Audit Plugin</td><td>风险决策返回</td><td>pass/confirm/block</td><td>终态</td></tr>
+      <tr><td>TaskRunner 模式交接</td><td>TaskRunner</td><td>Audit Plugin</td><td>变更审计模式</td><td>monitor</td><td>stop→active</td></tr>
+      <tr><td>技能安装交接</td><td>用户</td><td>Gateway</td><td>安装请求</td><td>已安装</td><td>安装错误</td></tr>
+      <tr><td>Session 分享交接</td><td>用户</td><td>Yellow</td><td>Session 送达</td><td>已接受</td><td>后端错误</td></tr>
+      <tr><td>更新交接</td><td>Main</td><td>更新服务器</td><td>新版本下载</td><td>安装→重启</td><td>下载错误</td></tr>
+    </tbody>
+  </table>
+
+  <h3>故障降级与闭环</h3>
+  <table>
+    <caption>Table 18: 故障降级与闭环</caption>
+    <thead>
+      <tr><th scope="col">故障分支</th><th scope="col">检测</th><th scope="col">负责</th><th scope="col">降级/补偿</th><th scope="col">用户可见</th><th scope="col">闭环</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Gateway 握手失败</td><td>HealthChecker</td><td>GatewayManager</td><td>→disconnected</td><td>重试按钮</td><td>用户重试</td></tr>
+      <tr><td>套接字丢失</td><td>PONG_STALE 90s</td><td>GatewayManager</td><td>→reconnecting</td><td>重连指示</td><td>成功或耗尽</td></tr>
+      <tr><td>事件循环阻塞</td><td>EventLoopMonitor</td><td>GatewayManager</td><td>保护健康检查</td><td>UI 卡顿</td><td>恢复</td></tr>
+      <tr><td>WS 确认超时</td><td>100 分钟</td><td>AuditService</td><td>fail-closed</td><td>操作阻止</td><td>超时到期</td></tr>
+      <tr><td>WS 确认错误</td><td>catch</td><td>AuditService</td><td>fail-closed</td><td>操作阻止</td><td>已处理</td></tr>
+      <tr><td>审计插件 catch</td><td>try/catch</td><td>Audit Plugin</td><td>fail-closed</td><td>操作阻止</td><td>已处理</td></tr>
+      <tr><td>Provider 错误</td><td>RPC 错误</td><td>GatewayManager</td><td>错误事件</td><td>聊天错误消息</td><td>重试</td></tr>
+      <tr><td>MCP 宕机</td><td>工具错误</td><td>Runtime</td><td>工具错误事件</td><td>工具错误</td><td>重配置</td></tr>
+      <tr><td>Yellow 不可达</td><td>HTTP 错误</td><td>ApiClient</td><td>错误消息</td><td>错误</td><td>恢复</td></tr>
+      <tr><td>更新下载错误</td><td>Updater 错误</td><td>Updater</td><td>→error</td><td>更新错误</td><td>重试</td></tr>
+      <tr><td>refCount 泄漏</td><td>60s TTL</td><td>Audit Plugin</td><td>强制重置</td><td>无(自动)</td><td>TTL 到期</td></tr>
+      <tr><td>退出关闭</td><td>before-quit</td><td>Main Process</td><td>顺序 teardown</td><td>应用关闭</td><td>全部停止</td></tr>
+      <tr><td>SecurityEngine LLM 已禁</td><td>null 硬编码</td><td>SecurityEngine</td><td>纯规则评判</td><td>无</td><td>未来启用</td></tr>
+    </tbody>
+  </table>
+</section>
+<section class="section" id="sec5" aria-labelledby="sec5-title">
+  <h2 id="sec5-title">5. 开发视图 Development</h2>
+  <p>从逻辑和进程视图推导架构级组件、包边界、契约与依赖规则。四层进程边界映射到独立组件组。15 组件 · 13 包边界 · 10 契约 · 8 依赖规则。</p>
+
+  <h3>包分层架构</h3>
+  <figure class="diagram">
+    <figcaption>Figure 7: 包分层架构</figcaption>
+    <div class="mermaid">
+flowchart TB
+  subgraph L0[Layer 0 — 叶子包]
+    sharedTypes["@app/shared-types"]
+    ipcContracts["@app/ipc-contracts"]
+    i18n["@app/i18n"]
+    uiKit["@app/ui-kit"]
+    ocConfig["@app/Runtime-config"]
+  end
+  subgraph L1[Layer 1 — 运行时包]
+    gateway["@app/gateway"]
+    SecurityEngine["@app/SecurityEngine (独立)"]
+    electronSvcs["@app/electron-services"]
+  end
+  subgraph L2[Layer 2 — 应用壳]
+    shell["electron/main/ (Desktop Shell)"]
+    preloadShell["electron/preload/ (白名单)"]
+    utils["electron/utils/"]
+  end
+  subgraph iso[Isolated — 进程隔离]
+    auditPlugin["Audit Plugin (OC 子进程)"]
+    resources["resources/ (纯数据)"]
+  end
+  L2 --> L1
+  L2 --> L0
+  L1 --> L0
+    </div>
+  </figure>
+  <div class="notes"><strong>依赖方向</strong>：L2 → L1 → L0（单向）。SecurityEngine 无 @app/* 依赖。Preload 无 @app/* 依赖。叶子包无 @app/* 依赖。</div>
+
+  <h3>架构级组件</h3>
+  <table>
+    <caption>Table 19: 架构级组件</caption>
+    <thead>
+      <tr><th scope="col">组件</th><th scope="col">职责</th><th scope="col">边界</th><th scope="col">协作者</th><th scope="col">不可拥有</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Desktop Shell</td><td>生命周期、窗口、tray、updater、IPC</td><td>IPC 入; window/Gateway 出</td><td>Preload, Gateway, SecurityEngine</td><td>UI 渲染</td></tr>
+      <tr><td>Preload Bridge</td><td>白名单执行 contextBridge</td><td>Renderer invoke 入; Main IPC 出</td><td>Desktop Shell</td><td>业务逻辑</td></tr>
+      <tr><td>Renderer UI</td><td>Pages stores 浮动窗口</td><td>交互入; IPC 出</td><td>Preload, IPC, i18n</td><td>Node 能力</td></tr>
+      <tr><td>Gateway Runtime</td><td>OC 生命周期 RPC 健康检查</td><td>生命周期入; RPC+事件出</td><td>Shell, Runtime</td><td>UI; 安全</td></tr>
+      <tr><td>Security Engine</td><td>风险检测评分决策审计</td><td>工具调用入; 处置+审计出</td><td>AuditService, Shell</td><td>@app/* 依赖</td></tr>
+      <tr><td>Main Services</td><td>AuditService ToolProxy Yellow</td><td>请求入; WS/HTTP 出</td><td>SecurityEngine, Yellow</td><td>UI</td></tr>
+      <tr><td>IPC Contracts</td><td>类型化通道映射</td><td>仅类型</td><td>Renderer, Shell</td><td>handler</td></tr>
+      <tr><td>Shared Types</td><td>跨层类型 (26 模块)</td><td>仅类型</td><td>全部消费者</td><td>运行时</td></tr>
+      <tr><td>i18n</td><td>本地化 (13 ns × EN/ZH)</td><td>语言资源</td><td>Renderer</td><td>业务</td></tr>
+      <tr><td>UI Kit</td><td>基础组件 (20)</td><td>React 组件</td><td>Renderer</td><td>业务</td></tr>
+      <tr><td>Runtime Config</td><td>配置读写校验</td><td>配置 I/O</td><td>Shell</td><td>运行时</td></tr>
+      <tr><td>Audit Plugin</td><td>hook WS 客户端</td><td>hook 入; WS+日志出</td><td>OC, AuditService</td><td>Electron</td></tr>
+      <tr><td>MCP Native</td><td>配置 CRUD 迁移</td><td>配置入; RPC 出</td><td>Shell, Gateway</td><td>MCP 执行</td></tr>
+      <tr><td>MCP Security</td><td>SSRF fetch auth</td><td>安全检查入; 允许/拒绝出</td><td>MCP Native</td><td></td></tr>
+      <tr><td>Built-in Resources</td><td>Skills MCP 规则 图标</td><td>数据文件</td><td>Shell, SecurityEngine</td><td>可执行逻辑</td></tr>
+    </tbody>
+  </table>
+
+  <h3>契约与产物</h3>
+  <table>
+    <caption>Table 20: 契约与产物</caption>
+    <thead>
+      <tr><th scope="col">契约</th><th scope="col">语义</th><th scope="col">生产者</th><th scope="col">消费者</th><th scope="col">架构影响</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>IPC 通道白名单</td><td>允许通道权威列表</td><td>preload/channels/</td><td>Renderer, Main</td><td>未列出抛异常</td></tr>
+      <tr><td>IPC 类型化映射</td><td>类型化参数/结果</td><td>channel-map (~40)</td><td>Renderer, Main</td><td>大多数通道缺类型化</td></tr>
+      <tr><td>Gateway RPC</td><td>JSON-RPC 2.0 /WS</td><td>protocol.ts</td><td>GM, Runtime</td><td>全部运行时使用</td></tr>
+      <tr><td>AuditService WS</td><td>确认/拒绝/超时</td><td>audit-server.ts</td><td>Audit Plugin, Renderer</td><td>唯一 WS 桥</td></tr>
+      <tr><td>MCP proxy 路由</td><td>动态路由+header</td><td>mcp-proxy-manager</td><td>ToolProxy</td><td>:8080</td></tr>
+      <tr><td>OC 配置 schema</td><td>Runtime.json</td><td>Runtime-config/</td><td>Shell</td><td>版本变更迁移</td></tr>
+      <tr><td>SecurityEngine 规则</td><td>9 JSON</td><td>resources/SecurityEngine-rules/</td><td>@app/SecurityEngine</td><td>纯数据</td></tr>
+      <tr><td>Provider 注册表</td><td>元数据</td><td>providers.ts+registry</td><td>Renderer, Main</td><td>4 点更新</td></tr>
+      <tr><td>构建通道 env</td><td>.env 文件</td><td>构建脚本</td><td>Vite, builder</td><td>环境驱动</td></tr>
+      <tr><td>Preload 白名单</td><td>invoke/on/once/send</td><td>preload/channels/</td><td>contextBridge</td><td>权威 IPC</td></tr>
+    </tbody>
+  </table>
+
+  <h3>依赖规则</h3>
+  <table>
+    <caption>Table 21: 依赖规则</caption>
+    <thead>
+      <tr><th scope="col">规则</th><th scope="col">允许方向</th><th scope="col">禁止方向</th><th scope="col">原因</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>进程层依赖</td><td>Renderer→Preload→Main→Gateway</td><td>Renderer→Node; Renderer→Gateway</td><td>安全边界; 单向生命周期</td></tr>
+      <tr><td>SecurityEngine 独立性</td><td>SecurityEngine→无</td><td>任何 @app/*→SecurityEngine</td><td>安全门禁不可绕过</td></tr>
+      <tr><td>Preload 精简</td><td>Preload→无</td><td>Preload→@app/*</td><td>不可拥有业务逻辑</td></tr>
+      <tr><td>叶子包独立</td><td>叶子→无</td><td>叶子→@app/*</td><td>类型/数据基础</td></tr>
+      <tr><td>路径边界</td><td>Main 解析外部</td><td>Renderer 解析外部</td><td>不依赖开发机路径</td></tr>
+      <tr><td>OC 契约忠实</td><td>App 尊重 OC 契约</td><td>App 绕过 OC</td><td>上游兼容性</td></tr>
+      <tr><td>Audit plugin 隔离</td><td>Plugin→无</td><td>Plugin→Electron API</td><td>子进程隔离</td></tr>
+      <tr><td>Bug 修复先行测试</td><td>测试→修复</td><td>先修后测</td><td>回归安全</td></tr>
+    </tbody>
+  </table>
+</section>
+<section class="section" id="sec6" aria-labelledby="sec6-title">
+  <h2 id="sec6-title">6. 物理视图 Physical</h2>
+  <p>从进程和开发视图推导部署、外部系统、事实来源和运维边界。单租户 Windows 桌面部署，捆绑 Runtime 运行时。11 部署单元 · 9 外部系统 · 12 事实来源 · 12 运维操作。</p>
+
+  <h3>部署拓扑</h3>
+  <figure class="diagram">
+    <figcaption>Figure 8: 部署拓扑图</figcaption>
+    <div class="mermaid">
+flowchart TB
+  subgraph win["Windows 桌面"]
+    subgraph nsis["NSIS 安装包 (捆绑)"]
+      app["Electron 应用<br/>dist/ + dist-electron/"]
+      oc["Runtime 运行时<br/>Runtime/"]
+      mcpPw["tool-playwright"]
+      rules["SecurityEngine 规则<br/>SecurityEngine-rules/"]
+      skills["内置技能<br/>skills/default/"]
+    end
+    main["Electron 主进程<br/>Gateway · SecurityEngine<br/>AuditService :18090 · ToolProxy :8080"]
+    renderer["Electron 渲染进程<br/>React UI · Zustand"]
+    ocSub["Runtime 子进程<br/>WS :18080"]
+    userState["~/.SampleApp/<br/>自动生成"]
+    ocConfig["~/.Runtime/Runtime.json<br/>用户可编辑"]
+  end
+  provider["AI Provider API (8)<br/>外部 HTTPS"]
+  extMcp["外部 MCP 服务器<br/>stdio/HTTP"]
+  yellow["Enterprise backend<br/>internal-backend.example.com"]
+  update["更新服务器<br/>OSS CDN + GitHub"]
+  ReleasePlatform["ReleasePlatform<br/>Public zone"]
+  renderer -->|IPC 白名单| main
+  main -->|WS :18080| ocSub
+  ocSub -->|HTTPS| provider
+  main -->|HTTP :8080| extMcp
+  main -->|HTTPS Yellow only| yellow
+  main -->|HTTPS| update
+  main -->|HTTPS Blue only| ReleasePlatform
+    </div>
+  </figure>
+
+  <h3>部署与托管</h3>
+  <table>
+    <caption>Table 22: 部署与托管</caption>
+    <thead>
+      <tr><th scope="col">部署单元</th><th scope="col">承载内容</th><th scope="col">边界</th><th scope="col">依赖</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>NSIS x64</td><td>Electron+OC+MCP+规则+Skills</td><td>perMachine</td><td>Win 10/11</td></tr>
+      <tr><td>NSIS arm64</td><td>同 x64 (arm64)</td><td>perMachine</td><td>Win arm64</td></tr>
+      <tr><td>Electron 主进程</td><td>Gateway SecurityEngine AuditService</td><td>用户进程</td><td>NSIS</td></tr>
+      <tr><td>Electron 渲染进程</td><td>React UI, Zustand</td><td>沙箱渲染</td><td>主进程(Preload)</td></tr>
+      <tr><td>Runtime 子进程</td><td>AI session tool MCP</td><td>独立事件循环</td><td>Main spawn</td></tr>
+      <tr><td>tool-playwright</td><td>浏览器自动化</td><td>stdio MCP</td><td>Main spawn</td></tr>
+      <tr><td>AuditService</td><td>WS :18090</td><td>主进程内</td><td>Main; Audit Plugin</td></tr>
+      <tr><td>ToolProxy</td><td>HTTP :8080</td><td>主进程内</td><td>Main; 外部 MCP</td></tr>
+      <tr><td>~/.SampleApp/</td><td>mcp-servers queue session</td><td>本地 FS</td><td>NSIS 首次</td></tr>
+      <tr><td>~/.Runtime/</td><td>Runtime.json</td><td>本地 FS</td><td>OC runtime</td></tr>
+      <tr><td>~/.tool-manager/</td><td>tool-manager.json</td><td>本地 FS</td><td>tool-manager/OC</td></tr>
+    </tbody>
+  </table>
+
+  <h3>外部系统</h3>
+  <table>
+    <caption>Table 23: 外部系统</caption>
+    <thead>
+      <tr><th scope="col">外部系统</th><th scope="col">用途</th><th scope="col">权威事实</th><th scope="col">故障影响</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>AI Provider API (8)</td><td>模型补全</td><td>Provider 是补全来源</td><td>会话失败; 可切换</td></tr>
+      <tr><td>MCP 服务器</td><td>工具能力</td><td>MCP 是工具结果来源</td><td>工具失败; 可重配</td></tr>
+      <tr><td>Enterprise backend</td><td>企业市场+共享</td><td>后端是市场来源</td><td>不可用(仅Yellow)</td></tr>
+      <tr><td>ReleasePlatform (Blue)</td><td>发布分发</td><td>Blue 发布来源</td><td>Blue 更新不可用</td></tr>
+      <tr><td>更新服务器 OSS+GH</td><td>Default 发布</td><td>Default 发布来源</td><td>Default 更新不可用</td></tr>
+      <tr><td>Python 3.8+uvx</td><td>Web Fetch MCP</td><td>Python 运行时</td><td>Web Fetch 不可用</td></tr>
+      <tr><td>acpx npm (缺口)</td><td>/code 分发</td><td>未实现</td><td>/code 不可用</td></tr>
+      <tr><td>OC Runtime (捆绑)</td><td>AI session 执行</td><td>会话状态权威</td><td>会话不可用</td></tr>
+      <tr><td>IM-Protocol</td><td>IM-Channel 频道</td><td>IM-Channel 协议来源</td><td>IM-Channel 不可用</td></tr>
+    </tbody>
+  </table>
+
+  <h3>事实来源与可观测性</h3>
+  <table>
+    <caption>Table 24: 事实来源与可观测性</caption>
+    <thead>
+      <tr><th scope="col">事实/事件</th><th scope="col">权威来源</th><th scope="col">可观测位置</th><th scope="col">消费方</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>会话状态</td><td>OC (Gateway RPC)</td><td>Renderer store (投影)</td><td>Renderer UI</td></tr>
+      <tr><td>审计日志 SecurityEngine</td><td>audit-logger.ts</td><td>main FS (JSON)</td><td>SecurityCenter</td></tr>
+      <tr><td>命令日志 Audit</td><td>commandLogger.ts</td><td>OC plugin FS (JSONL)</td><td>审计上传</td></tr>
+      <tr><td>Gateway 事件</td><td>OC 子进程</td><td>GM→IPC→Store</td><td>Renderer</td></tr>
+      <tr><td>Gateway 连接</td><td>GM 状态机</td><td>Store (gateway.ts)</td><td>Renderer</td></tr>
+      <tr><td>事件循环延迟</td><td>EventLoopMonitor</td><td>main log</td><td>GatewayManager</td></tr>
+      <tr><td>Gateway 健康</td><td>HealthChecker</td><td>main log; Store</td><td>GatewayManager</td></tr>
+      <tr><td>启动指标</td><td>startup-metrics</td><td>main log</td><td>开发者</td></tr>
+      <tr><td>更新状态</td><td>Updater</td><td>Store (update.ts)</td><td>Renderer</td></tr>
+      <tr><td>MCP 活动</td><td>MCP subscriber</td><td>main store</td><td>MCP 页面</td></tr>
+      <tr><td>风险决策</td><td>SecurityEngine pipeline</td><td>日志+SecurityCenter</td><td>SecurityCenter</td></tr>
+      <tr><td>用户设置</td><td>config-store</td><td>main; Store</td><td>Renderer</td></tr>
+    </tbody>
+  </table>
+
+  <h3>运维与发布</h3>
+  <table>
+    <caption>Table 25: 运维与发布</caption>
+    <thead>
+      <tr><th scope="col">运维关注点</th><th scope="col">负责边界</th><th scope="col">触发条件</th><th scope="col">架构影响</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>自更新 Default</td><td>Updater</td><td>定期/手动</td><td>下载安装重启</td></tr>
+      <tr><td>自更新 Blue</td><td>ReleasePlatformUpdater</td><td>定期/手动</td><td>ReleasePlatform 只读</td></tr>
+      <tr><td>Blue 打包</td><td>package.json</td><td>手动发布</td><td>特殊步骤</td></tr>
+      <tr><td>发布验证</td><td>build.sh</td><td>提交前/发布前</td><td>lint+typecheck+test+i18n+e2e</td></tr>
+      <tr><td>审计上传</td><td>上传调度器</td><td>定时(Yellow)</td><td>企业后端</td></tr>
+      <tr><td>Gateway 重启</td><td>GatewayManager</td><td>健康故障</td><td>→reconnecting</td></tr>
+      <tr><td>审计模式重置</td><td>Audit Plugin</td><td>refCount 泄漏</td><td>60s TTL 强制</td></tr>
+      <tr><td>退出关闭</td><td>Main before-quit</td><td>应用退出</td><td>固定顺序 teardown</td></tr>
+      <tr><td>SecurityEngine 规则</td><td>应用更新</td><td>新版本</td><td>无运行时更新</td></tr>
+      <tr><td>技能同步</td><td>init-skills.ts</td><td>首次启动</td><td>~/.Runtime/skills/</td></tr>
+      <tr><td>MCP 迁移</td><td>mcp-migration.ts</td><td>启动</td><td>tool-manager→OC</td></tr>
+      <tr><td>OC 配置默认</td><td>Runtime-config.ts</td><td>启动</td><td>ensureDefaults</td></tr>
+    </tbody>
+  </table>
+</section>
+<section class="section" id="sec7" aria-labelledby="sec7-title">
+  <h2 id="sec7-title">7. 架构决策 ADR</h2>
+  <p>架构决策为一等公民：命名、可追溯、链接到视图元素与关注点。完整 ADR 存放在 docs/adr/。</p>
+
+  <h3>ADR 索引</h3>
+  <table>
+    <caption>Table 26: ADR 索引</caption>
+    <thead>
+      <tr><th scope="col">ADR</th><th scope="col">主题</th><th scope="col">Status</th><th scope="col">关联视图</th><th scope="col">关联权衡</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>ADR-0001</td><td>记录架构决策 (ADR 规范)</td><td>Accepted</td><td>全部</td><td>—</td></tr>
+      <tr><td>ADR-0002</td><td>MCP 控制平面架构</td><td>Accepted</td><td>逻辑, 开发</td><td>—</td></tr>
+      <tr><td>ADR-0003</td><td>Team V1 设计修订</td><td>Accepted</td><td>逻辑, 进程</td><td>—</td></tr>
+      <tr><td>ADR-0004</td><td>捆绑 Runtime 运行时</td><td>Accepted</td><td>物理, 开发</td><td>运行时 vs 可更新性</td></tr>
+      <tr><td>ADR-0005</td><td>安全门控同步确认</td><td>Accepted</td><td>进程, 逻辑</td><td>同步 vs UX 延迟</td></tr>
+      <tr><td>ADR-0006</td><td>禁用 LLM 风险引擎</td><td>Accepted</td><td>逻辑, 进程</td><td>纯规则 vs LLM</td></tr>
+      <tr><td>ADR-0007</td><td>IPC 契约部分类型化</td><td>Accepted</td><td>开发</td><td>完整 vs 交付速度</td></tr>
+      <tr><td>ADR-0008</td><td>功能就地放置</td><td>Accepted</td><td>开发</td><td>同置 vs 功能模块</td></tr>
+      <tr><td>ADR-0009</td><td>仅 Windows 部署</td><td>Accepted</td><td>物理, 场景</td><td>Win vs 跨平台</td></tr>
+      <tr><td>ADR-0010</td><td>接受单体入口</td><td>Accepted</td><td>开发</td><td>单体 vs 模块化</td></tr>
+      <tr><td>ADR-0011</td><td>外部 Python 依赖</td><td>Accepted</td><td>物理</td><td>外部 vs 自包含</td></tr>
+    </tbody>
+  </table>
+
+  <h3>主要权衡</h3>
+  <table>
+    <caption>Table 27: 主要权衡</caption>
+    <thead>
+      <tr><th scope="col">权衡</th><th scope="col">选择方向</th><th scope="col">后果</th><th scope="col">重新审视</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>捆绑运行时 vs 可更新性</td><td>OC 捆绑安装包</td><td>版本在构建时固定</td><td>发布节奏分歧</td></tr>
+      <tr><td>安全同步 vs UX 延迟</td><td>Medium+ WS 暂停确认</td><td>确认路径延迟; 超时 fail-closed</td><td>延迟投诉</td></tr>
+      <tr><td>纯规则 vs LLM 辅助</td><td>LLM 已禁 rule_only</td><td>决策质量受限于规则</td><td>规则不足</td></tr>
+      <tr><td>IPC 完整 vs 交付</td><td>~40/429 已类型化</td><td>大部分 IPC 缺类型化</td><td>重构密集区</td></tr>
+      <tr><td>功能同置 vs 模块</td><td>无 src/features/</td><td>无功能边界</td><td>功能增长/耦合</td></tr>
+      <tr><td>仅 Windows vs 跨平台</td><td>NSIS Win x64/arm64</td><td>无 macOS/Linux</td><td>跨平台需求</td></tr>
+      <tr><td>单体入口 vs 模块化</td><td>index.ts 1511, manager.ts 3245</td><td>启动耦合; 测试困难</td><td>变更涟漪</td></tr>
+      <tr><td>外部 Python vs 自包含</td><td>Web Fetch 需 Python+uvx</td><td>非完全自包含</td><td>安装失败率高</td></tr>
+    </tbody>
+  </table>
+
+  <h3>稳定边界</h3>
+  <table>
+    <caption>Table 28: 稳定边界</caption>
+    <thead>
+      <tr><th scope="col">边界</th><th scope="col">受影响视图</th><th scope="col">必须保持稳定</th><th scope="col">禁止越界</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>四层进程边界</td><td>场景 进程 开发 物理</td><td>单向依赖; 安全; 生命周期</td><td>反向依赖; 跳层</td></tr>
+      <tr><td>Gateway 运行时枢纽</td><td>场景 进程 开发 物理</td><td>所有 AI 经 GM 路由</td><td>Renderer 绕过</td></tr>
+      <tr><td>安全治理横切门禁</td><td>场景 逻辑 进程 开发</td><td>不可绕过</td><td>绕过 SecurityEngine/Audit</td></tr>
+      <tr><td>OC 会话权威</td><td>逻辑 进程 物理</td><td>OC 拥有状态</td><td>桌面作权威</td></tr>
+      <tr><td>Preload 白名单 IPC 门禁</td><td>进程 开发</td><td>允许通道权威</td><td>未列出通道</td></tr>
+      <tr><td>@app/SecurityEngine 独立</td><td>开发</td><td>安全门禁不可绕过</td><td>导入 @app/*</td></tr>
+      <tr><td>构建通道环境驱动</td><td>场景 物理 开发</td><td>单一代码库</td><td>按通道分代码分支</td></tr>
+      <tr><td>teardown 顺序</td><td>进程</td><td>窗口→MCP→GW→Audit→Yellow</td><td>调换步骤</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- Footer -->
+<footer class="page-footer">
+  reference/architecture-overview.html · v1.0 · 2026-06 · SampleApp 架构图 — 4+1 视图模型
+</footer>
+
+</main>
+</body>
+</html>

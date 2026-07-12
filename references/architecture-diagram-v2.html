@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sample Feature V1 — 4+1 架构图 (手绘版)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&family=Patrick+Hand&family=Kalam:wght@400;700&display=swap" rel="stylesheet" crossorigin="anonymous">
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11.15.0/dist/mermaid.min.js" crossorigin="anonymous" integrity="sha384-yQ4mmBBT+vhTAwjFH0toJXNYJ6O4usWnt6EPIdWwrRvx2V/n5lXuDZQwQFeSFydF"></script>
+<script>
+  mermaid.initialize({
+    startOnLoad: false,
+    theme: 'base',
+    look: 'handDrawn',
+    handDrawnSeed: 42,
+    themeVariables: {
+      primaryColor: '#FFF8E1',
+      primaryTextColor: '#3E2723',
+      primaryBorderColor: '#795548',
+      lineColor: '#8D6E63',
+      secondaryColor: '#FFFDE7',
+      tertiaryColor: '#FDF6E3',
+      fontFamily: '"Patrick Hand", "Kalam", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif',
+      fontSize: '15px'
+    },
+    flowchart: { curve: 'basis', padding: 20 },
+    sequence: { actorMargin: 50, boxMargin: 10 }
+  });
+  document.addEventListener('DOMContentLoaded', function() {
+    Promise.race([
+      document.fonts.ready,
+      new Promise(function(resolve){ setTimeout(resolve, 2500); })
+    ]).then(function(){ mermaid.run(); }).catch(function(err) {
+      console.error('[Mermaid] render failed:', err.message || err);
+    });
+  });
+</script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Patrick Hand', 'Kalam', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+    background: #FDF6E3;
+    color: #3E2723;
+    line-height: 1.7;
+  }
+  .page { max-width: 1200px; margin: 0 auto; padding: 48px 40px 80px; }
+
+  /* ═══ Header ═══ */
+  .page-header {
+    border-bottom: 3px dashed #BCAAA4;
+    padding-bottom: 24px;
+    margin-bottom: 32px;
+  }
+  .page-header h1 {
+    font-family: 'Caveat', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', cursive;
+    font-size: 36px;
+    font-weight: 700;
+    color: #3E2723;
+    margin-bottom: 4px;
+    transform: rotate(-0.5deg);
+  }
+  .page-header .subtitle {
+    font-family: 'Patrick Hand', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+    font-size: 16px;
+    color: #8D6E63;
+  }
+
+  /* ═══ TOC ═══ */
+  .toc {
+    background: #FFF9C4;
+    border: 2px dashed #FBC02D;
+    border-radius: 8px 4px 6px 5px;
+    padding: 14px 22px;
+    margin-bottom: 40px;
+    transform: rotate(0.3deg);
+  }
+  .toc h2 {
+    font-family: 'Caveat', 'Noto Sans SC', 'Microsoft YaHei', cursive;
+    font-size: 22px;
+    font-weight: 600;
+    color: #5D4037;
+    margin-bottom: 6px;
+  }
+  .toc ul { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 20px; }
+  .toc li { font-size: 16px; }
+  .toc a {
+    color: #6D4C41;
+    text-decoration: underline wavy #BCAAA4;
+    text-underline-offset: 3px;
+  }
+  .toc a:hover { color: #3E2723; text-decoration-color: #3E2723; }
+  .toc a:focus-visible { outline: 2px dashed #3E2723; outline-offset: 2px; }
+
+  /* ═══ Section ═══ */
+  .section { margin-bottom: 56px; scroll-margin-top: 20px; }
+  .section h2 {
+    font-family: 'Caveat', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', cursive;
+    font-size: 28px;
+    font-weight: 700;
+    margin-bottom: 6px;
+    padding-left: 14px;
+    border-left: 4px solid #8D6E63;
+    color: #3E2723;
+  }
+  .section h3 {
+    font-family: 'Caveat', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', cursive;
+    font-size: 22px;
+    font-weight: 600;
+    margin-top: 24px;
+    margin-bottom: 6px;
+    color: #5D4037;
+  }
+  .section p {
+    font-family: 'Patrick Hand', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+    font-size: 16px;
+    color: #5D4037;
+    margin-bottom: 16px;
+    max-width: 800px;
+  }
+  .section .notes {
+    font-family: 'Patrick Hand', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+    font-size: 15px;
+    color: #5D4037;
+    margin-top: 12px;
+    padding: 12px 18px;
+    background: #FFF9C4;
+    border: 2px dashed #FBC02D;
+    border-radius: 4px 6px 3px 5px;
+    transform: rotate(-0.2deg);
+  }
+  .section .notes strong { color: #3E2723; }
+
+  /* ═══ Figure ═══ */
+  figure.diagram {
+    margin: 16px 0;
+    background: #FFFDE7;
+    border: 2px dashed #BCAAA4;
+    border-radius: 6px 4px 5px 7px;
+    overflow: hidden;
+  }
+  figure.diagram figcaption {
+    font-family: 'Caveat', 'Noto Sans SC', 'Microsoft YaHei', cursive;
+    font-size: 18px;
+    font-weight: 600;
+    color: #5D4037;
+    padding: 8px 16px;
+    background: #FFF8E1;
+    border-bottom: 2px dashed #BCAAA4;
+  }
+  figure.diagram .mermaid {
+    padding: 24px;
+    text-align: center;
+    overflow-x: auto;
+  }
+
+  /* ═══ Table ═══ */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: 'Patrick Hand', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+    font-size: 15px;
+    margin-top: 12px;
+    border: 2px dashed #BCAAA4;
+    border-radius: 4px 6px 3px 5px;
+    overflow: hidden;
+  }
+  caption {
+    font-family: 'Caveat', 'Noto Sans SC', 'Microsoft YaHei', cursive;
+    font-size: 18px;
+    font-weight: 600;
+    color: #5D4037;
+    padding: 8px 14px;
+    background: #FFF8E1;
+    border-bottom: 2px dashed #BCAAA4;
+    text-align: left;
+  }
+  th {
+    background: #3E2723;
+    color: #FFFDE7;
+    font-family: 'Caveat', 'Noto Sans SC', 'Microsoft YaHei', cursive;
+    font-weight: 600;
+    text-align: left;
+    padding: 8px 14px;
+    font-size: 16px;
+  }
+  td {
+    padding: 8px 14px;
+    border-bottom: 2px dashed #BCAAA4;
+    vertical-align: top;
+    color: #5D4037;
+  }
+  tr:last-child td { border-bottom: none; }
+  code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.85em;
+    background: #FFF8E1;
+    padding: 2px 6px;
+    border-radius: 3px 2px 4px 3px;
+    color: #5D4037;
+  }
+
+  /* ═══ Footer ═══ */
+  .page-footer {
+    margin-top: 48px;
+    padding-top: 20px;
+    border-top: 3px dashed #BCAAA4;
+    font-family: 'Patrick Hand', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+    font-size: 14px;
+    color: #8D6E63;
+    text-align: center;
+  }
+
+  /* ═══ Responsive ═══ */
+  @media (max-width: 768px) {
+    .page { padding: 24px 16px 48px; }
+    .page-header h1 { font-size: 28px; }
+    .section h2 { font-size: 22px; }
+    .toc ul { flex-direction: column; gap: 4px; }
+    figure.diagram .mermaid { padding: 12px; }
+    table { font-size: 13px; }
+    th, td { padding: 6px 10px; }
+  }
+
+  /* ═══ Print ═══ */
+  @media print {
+    body { background: #fff; color: #000; font-size: 10pt; }
+    .page { max-width: none; padding: 0; }
+    .toc { display: none; }
+    .section { page-break-inside: avoid; margin-bottom: 24px; }
+    figure.diagram { border: 1px solid #999; page-break-inside: avoid; }
+    figure.diagram figcaption { background: #f0f0f0; }
+    .section .notes { background: #f5f5f5; }
+    th { background: #333; }
+    a[href]::after { content: " (" attr(href) ")"; font-size: 9pt; color: #666; }
+  }
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<main class="page">
+
+<header class="page-header">
+  <h1>Sample Feature V1 — 4+1 架构图</h1>
+  <div class="subtitle">Kruchten 4+1 View Model · v1.6.1 · 手绘 · 基于 sample-feature-v1-design.md</div>
+</header>
+
+<nav class="toc" aria-label="目录导航">
+  <h2>目录</h2>
+  <ul>
+    <li><a href="#sec1">1. 系统上下文图</a></li>
+    <li><a href="#sec2">2. Logical View</a></li>
+    <li><a href="#sec3">3. Process View</a></li>
+    <li><a href="#sec4">4. Development View</a></li>
+    <li><a href="#sec5">5. Physical View</a></li>
+    <li><a href="#sec6">6. Scenarios</a></li>
+    <li><a href="#sec7">7. 覆盖矩阵</a></li>
+  </ul>
+</nav>
+
+<section class="section" id="sec1" aria-labelledby="sec1-title">
+  <h2 id="sec1-title">1. 系统上下文图</h2>
+  <p>Team 功能在 SampleApp 中的位置：用户通过 Team Chat 页面与 Main Process 交互，Main Process 调用 SecurityEngine 安全检查和 Gateway RPC，Team 定义持久化到本地文件系统。</p>
+  <figure class="diagram">
+    <figcaption>Figure 1: Team 功能系统上下文</figcaption>
+    <div class="mermaid">
+flowchart LR
+  user[End User]
+  teamChat[Team Chat 页面]
+  mainProc[Electron Main Process]
+  gateway[Runtime Gateway]
+  SecurityEngine[SecurityEngine 安全引擎]
+  aiProvider[AI Provider API]
+  fs[本地文件系统]
+
+  user --> teamChat
+  teamChat --> mainProc
+  mainProc --> SecurityEngine
+  mainProc --> gateway
+  gateway --> aiProvider
+  mainProc --> fs
+    </div>
+  </figure>
+  <div class="notes">
+    <strong>说明</strong>：Team Chat 页面负责 UI + @mention 输入 + N 路 streaming 聚合。Main Process 负责白名单校验 + SecurityEngine 安全检查 + fan-out dispatch + 持久化。Gateway 作为子进程执行 chat.send RPC，每个 Team 成员有独立 session。
+  </div>
+</section>
+
+<section class="section" id="sec2" aria-labelledby="sec2-title">
+  <h2 id="sec2-title">2. Logical View — 领域模型</h2>
+  <p>Team = 命名地址组（全局，无 leaderId）；派发请求 fan-out 到 N 个隔离 session；per-target outcome 透明性 + ErrorKind 枚举脱敏。对应 §2 (D1-D27) + §3.2 Data Model。</p>
+  <figure class="diagram">
+    <figcaption>Figure 2: 领域模型 — 实体关系 (flowchart)</figcaption>
+    <div class="mermaid">
+flowchart TD
+  Team["Team<br/>+id: string<br/>+name: string<br/>+description: string<br/>+memberEmployeeIds: string[]<br/>+dispatchMode: string<br/>+createdAt: number<br/>+updatedAt: number"]
+  SendParams["SendParams<br/>+teamId: string<br/>+content: string<br/>+targetEmployeeIds: string[]<br/>+attachmentIds: string[]"]
+  ResolvedTarget["ResolvedTarget<br/>+employeeId: string<br/>+agentId: string<br/>+sessionKey: string<br/>+status: string"]
+  TargetOutcome["TargetOutcome<br/>+teamId: string<br/>+targetEmployeeId: string<br/>+status: string<br/>+error: ErrorKind<br/>+sessionId: string"]
+  ErrorKind["ErrorKind (enum)<br/>gateway_unreachable<br/>gateway_timeout<br/>gateway_error<br/>SecurityEngine_blocked<br/>SecurityEngine_timeout<br/>employee_not_found<br/>employee_unavailable<br/>team_not_found<br/>team_name_exists<br/>team_full<br/>team_dispatch_in_progress<br/>member_not_in_team<br/>sequential_step_failed<br/>unknown"]
+  IpcResult["IpcResult<br/>+success: boolean<br/>+data: T<br/>+error: ErrorKind"]
+
+  Team -->|"1 to 0..10 resolveTargets"| ResolvedTarget
+  SendParams -->|targetEmployeeIds| ResolvedTarget
+  ResolvedTarget -->|"1 to 1 dispatch"| TargetOutcome
+  TargetOutcome -->|error| ErrorKind
+  IpcResult -.->|error| ErrorKind
+    </div>
+  </figure>
+  <div class="notes">
+    <strong>不变式</strong>：Team 全局（无 workspaceId，无 leaderId）· sessionKey = <code>feature:{featureId}:{agentId}:main</code> · error 字段始终使用 ErrorKind 枚举（OWASP A01 脱敏，14 值 100% i18n 覆盖）· inactive 成员保留在 Team，fan-out 返回 <code>unavailable</code>。
+  </div>
+</section>
+
+<section class="section" id="sec3" aria-labelledby="sec3-title">
+  <h2 id="sec3-title">3. Process View — 请求生命周期</h2>
+
+  <h3>3.1 feature:send 端到端时序</h3>
+  <p>从用户发送消息到 N 路回复渲染的完整请求路径，含 SecurityEngine 安全门控和 parallel/sequential 分支。</p>
+  <figure class="diagram">
+    <figcaption>Figure 3: feature:send 端到端请求时序 (sequenceDiagram)</figcaption>
+    <div class="mermaid">
+sequenceDiagram
+  participant U as User
+  participant R as Renderer
+  participant P as Preload
+  participant M as Main IPC
+  participant B as SecurityEngine
+  participant G as Gateway
+  participant A as AI Provider
+
+  U->>R: 发送消息
+  R->>P: invoke feature:send
+  P->>M: ipcRenderer.invoke
+  M->>M: 读取 teams.json + 快照 members
+  M->>M: resolveTargets 校验 + 映射 agentId
+  M->>B: 消息级安全检查 (5s timeout)
+  alt SecurityEngine 通过
+    B-->>M: allowed
+    M->>M: 并发 guard (max 2/team, 10 global)
+    alt parallel 模式
+      M->>G: Promise.allSettled → N × chat.send
+    else sequential 模式
+      M->>G: for-loop → chat.send (前序输出拼入)
+    end
+    G->>A: 路由到 AI Provider
+    A-->>G: streaming events
+    G-->>M: chat-event (per-target)
+    M-->>R: per-target outcome 聚合
+    R-->>U: N 路 streaming 渲染
+  else SecurityEngine 阻断
+    B-->>M: blocked
+    M-->>R: 全部 target blocked
+    R-->>U: SecurityEngine_blocked 通知
+  end
+    </div>
+  </figure>
+
+  <h3>3.2 Fan-In Streaming 状态机</h3>
+  <p>每个 Team 成员的 streaming session 状态转换：streaming → complete/failed/stale，stale 可自动恢复。</p>
+  <figure class="diagram">
+    <figcaption>Figure 4: Fan-In Streaming 状态机 (stateDiagram)</figcaption>
+    <div class="mermaid">
+stateDiagram-v2
+  [*] --> streaming: startStreaming
+  streaming --> complete: final event
+  streaming --> failed: error / aborted event
+  streaming --> stale: 60s 无 delta
+  stale --> streaming: 收到新 delta (自动恢复)
+  stale --> complete: final event
+  stale --> failed: error event
+  complete --> [*]
+  failed --> [*]
+    </div>
+  </figure>
+
+  <h3>3.3 并发控制矩阵</h3>
+  <p>activeDispatches guard 防止 feature:delete 在 dispatch 期间清理 session；并发限流防止 Gateway 过载。</p>
+  <figure class="diagram">
+    <figcaption>Figure 5: 并发控制矩阵 — guard + 限流 (flowchart)</figcaption>
+    <div class="mermaid">
+flowchart TD
+  sendReq["feature:send 请求"]
+  snapshot[成员快照 + re-check<br/>TOCTOU 防护]
+  SecurityEngineGate{SecurityEngine 检查}
+  activeCheck{activeDispatches<br/>检查}
+  limit{并发限流}
+  dispatch[dispatchParallel<br/>或 dispatchSequential]
+  deleteReq["feature:delete 请求"]
+  deleteGuard{activeDispatches > 0?}
+
+  sendReq --> snapshot --> SecurityEngineGate
+  SecurityEngineGate -->|pass| activeCheck
+  SecurityEngineGate -->|block| allBlocked[全部 blocked]
+  activeCheck -->|team < 2 and global < 10| dispatch
+  activeCheck -->|超限| team_dispatch_in_progress
+  dispatch --> outcome[per-target outcome 聚合]
+
+  deleteReq --> deleteGuard
+  deleteGuard -->|yes| rejectDelete[team_dispatch_in_progress]
+  deleteGuard -->|no| proceedDelete[执行删除]
+    </div>
+  </figure>
+  <div class="notes">
+    <strong>约束</strong>：<code>MAX_CONCURRENT_SENDS=2</code> · <code>MAX_CONCURRENT_SENDS_GLOBAL=10</code> · <code>withStoreLock</code> + AbortController (15s) · Sequential：单步 30s，总计 120s，前序输出经 <code>escapeXmlContent()</code> 转义。
+  </div>
+</section>
+
+<section class="section" id="sec4" aria-labelledby="sec4-title">
+  <h2 id="sec4-title">4. Development View — 包结构与依赖</h2>
+  <p>packages/sample-feature/ 纯逻辑层（零 electron 依赖）+ 高阶纯函数 DI 模式。对应 §3.1 Implementation Structure。</p>
+  <figure class="diagram">
+    <figcaption>Figure 6: 包结构与依赖层次 (flowchart)</figcaption>
+    <div class="mermaid">
+flowchart TD
+  subgraph pureLayer["packages/sample-feature/ — 纯逻辑层"]
+    types[types.ts<br/>Team, SendParams,<br/>TargetOutcome, ErrorKind]
+    schemas[schemas.ts<br/>Zod SSOT]
+    constants[constants.ts<br/>12 安全常量]
+    resolver[target-resolver.ts]
+    dispParallel[dispatch-parallel.ts]
+    dispSeq[dispatch-sequential.ts]
+    sessionKey[session-key.ts]
+  end
+
+  subgraph mainLayer["electron/ — 主进程"]
+    handlers[team-handlers.ts<br/>7 IPC + dispatch + SecurityEngine]
+    middleware[ipc-middleware.ts<br/>registerValidatedHandler]
+    store[team-store.ts<br/>CRUD + withStoreLock]
+    audit[team-audit-log.ts]
+    atomicWrite[atomic-write.ts]
+    sanitizer[ipc-error-sanitizer.ts]
+  end
+
+  subgraph rendererLayer["src/ — 渲染进程"]
+    teamStore[team-store.ts]
+    streamStore[team-streaming-store.ts]
+    eventBus[gateway-event-bus.ts]
+    metaBridge[team-meta-bridge.ts]
+    teamChatPage["pages/TeamChat/"]
+  end
+
+  subgraph sharedLayer["packages/ — 共享包"]
+    ipcContracts["ipc-contracts/"]
+    sharedTypes["shared-types/"]
+    SecurityEnginePkg["SecurityEngine/"]
+    i18nPkg["i18n/ 57 keys"]
+  end
+
+  handlers --> types
+  handlers --> schemas
+  handlers --> dispParallel
+  handlers --> dispSeq
+  teamStore --> types
+  teamStore --> eventBus
+  streamStore --> eventBus
+  ipcContracts --> schemas
+    </div>
+  </figure>
+  <div class="notes">
+    <strong>依赖规则 (DI)</strong>：<code>packages/sample-feature/</code> 不可 import electron/gateway/SecurityEngine · dispatch 为高阶纯函数，接受 <code>PerTargetExecutor</code> + <code>PreDispatchGuard</code> (必填) + <code>EmployeeNameResolver</code> 回调 · <code>src/</code> 不可直接 import electron/ · <code>schemas.ts</code> 为 SSOT。
+  </div>
+</section>
+
+<section class="section" id="sec5" aria-labelledby="sec5-title">
+  <h2 id="sec5-title">5. Physical View — 部署拓扑</h2>
+  <p>Team 功能跨越 3 个 Electron 进程 + 本地文件系统。对应 §3.7 Physical View (v1.6.1)。</p>
+  <figure class="diagram">
+    <figcaption>Figure 7: 部署拓扑 — 3 进程边界 + 文件系统 (flowchart)</figcaption>
+    <div class="mermaid">
+flowchart TB
+  subgraph desktop[Windows Desktop]
+    subgraph rendererProc[Renderer Process · 沙箱化]
+      teamChatUI[TeamChat 页面]
+      teamStoreR[team-store]
+      streamStoreR[team-streaming-store]
+      eventBusR[gateway-event-bus]
+    end
+
+    subgraph mainProc[Electron Main Process]
+      teamHandlers[team-handlers<br/>7 IPC + dispatch]
+      teamStoreM[team-store CRUD<br/>withStoreLock]
+      teamAudit[team-audit-log]
+      SecurityEngineM[SecurityEngine 进程内<br/>5s timeout]
+    end
+
+    subgraph gatewayProc[Runtime Gateway · 子进程]
+      chatSend[chat.send RPC<br/>per-target fan-out]
+      agentSessions["Agent Sessions<br/>team:tid:aid:main"]
+      aiProviderConn[AI Provider API<br/>HTTPS]
+    end
+
+    subgraph fileSystem["~/.SampleApp/"]
+      teamsJson["teams.json<br/>schemaVersion: 1"]
+      auditJson[team-audit.json]
+    end
+  end
+
+  teamChatUI -->|IPC 7 team:*| teamHandlers
+  teamHandlers --> SecurityEngineM
+  teamHandlers -->|WebSocket :18080| chatSend
+  chatSend --> aiProviderConn
+  teamStoreM -->|fs atomic write| teamsJson
+  teamAudit -->|fs atomic write| auditJson
+  chatSend -->|streaming events| eventBusR
+    </div>
+  </figure>
+
+  <table>
+    <caption>Table 1: 事实来源与物理位置</caption>
+    <thead>
+      <tr><th scope="col">事实来源</th><th scope="col">权威来源</th><th scope="col">物理位置</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Team 定义</td><td>桌面文件系统</td><td><code>~/.SampleApp/teams.json</code></td></tr>
+      <tr><td>Session 状态</td><td>Runtime 运行时</td><td>Gateway 子进程内存</td></tr>
+      <tr><td>Employee 状态</td><td>role-employee-registry</td><td>主进程内存</td></tr>
+      <tr><td>审计日志</td><td>桌面文件系统</td><td><code>~/.SampleApp/team-audit.json</code></td></tr>
+      <tr><td>Streaming 事件</td><td>Runtime Gateway</td><td>WebSocket chat-event</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="section" id="sec6" aria-labelledby="sec6-title">
+  <h2 id="sec6-title">6. Scenarios — 端到端用例</h2>
+  <p>3 个关键场景覆盖 happy path、安全阻断、串行失败。对应 §12 Team Scenarios (v1.6.1)。</p>
+
+  <h3>6.1 UC-T1: 并行派发 happy path</h3>
+  <figure class="diagram">
+    <figcaption>Figure 8: UC-T1 并行派发 happy path (sequenceDiagram)</figcaption>
+    <div class="mermaid">
+sequenceDiagram
+  participant U as User
+  participant R as Renderer
+  participant M as Main IPC
+  participant B as SecurityEngine
+  participant G as Gateway
+
+  U->>R: 创建 Team (3 成员, parallel)
+  U->>R: 发送消息
+  R->>M: feature:send
+  M->>M: 快照 members
+  M->>B: 消息级检查
+  B-->>M: allowed
+  par per-target dispatch
+    M->>G: chat.send target-1
+  and
+    M->>G: chat.send target-2
+  and
+    M->>G: chat.send target-3
+  end
+  G-->>R: 3 路 streaming
+  R-->>U: 3 个内联回复
+    </div>
+  </figure>
+  <div class="notes">
+    <strong>备选/失败</strong>：(a) Team 不存在 → <code>team_not_found</code> · (b) 全部 inactive → <code>unavailable</code> · (c) Gateway 断连 → <code>failed</code> · (d) SecurityEngine 阻断 → <code>blocked</code> · (e) 并发限流 → <code>team_dispatch_in_progress</code>
+  </div>
+
+  <h3>6.2 UC-T2: @mention 子集 + SecurityEngine 阻断</h3>
+  <figure class="diagram">
+    <figcaption>Figure 9: UC-T2 @mention 子集 + SecurityEngine 阻断 (sequenceDiagram)</figcaption>
+    <div class="mermaid">
+sequenceDiagram
+  participant U as User
+  participant R as Renderer
+  participant M as Main IPC
+  participant B as SecurityEngine
+
+  U->>R: @mention 选 2/5 成员
+  U->>R: 发送消息
+  R->>M: feature:send (targetEmployeeIds)
+  M->>M: resolveTargets 校验
+  M->>B: 消息级检查
+  B-->>M: blocked (策略违规)
+  M->>M: 全部 target → blocked
+  M->>M: 审计日志记录
+  M-->>R: outcomes: [blocked, blocked]
+  R-->>U: SecurityEngine_blocked 通知
+    </div>
+  </figure>
+
+  <h3>6.3 UC-T3: Sequential 链式中途失败</h3>
+  <figure class="diagram">
+    <figcaption>Figure 10: UC-T3 Sequential 链式中途失败 (sequenceDiagram)</figcaption>
+    <div class="mermaid">
+sequenceDiagram
+  participant U as User
+  participant R as Renderer
+  participant M as Main IPC
+  participant G as Gateway
+
+  U->>R: 发送消息 (sequential Team)
+  R->>M: feature:send
+  M->>G: chat.send target-1
+  G-->>M: target-1 成功
+  M->>M: escapeXmlContent + buildSequentialContext
+  M->>G: chat.send target-2 (含前序上下文)
+  G-->>M: target-2 RPC 失败
+  M->>M: 链停止 → target-2 failed
+  M->>M: 剩余 target-3/4/5 → skipped
+  M-->>R: outcomes: [dispatched, failed, skipped x3]
+  R-->>U: 混合状态 badge
+    </div>
+  </figure>
+  <div class="notes">
+    <strong>备选/失败</strong>：(a) 首步失败 → 全部 <code>skipped</code> · (b) 单步超时 30s → <code>sequential_step_failed</code> · (c) 总超时 120s → 剩余 <code>skipped</code> · (d) <code>&lt;/agent_output&gt;</code> 注入 → <code>escapeXmlContent()</code> 转义
+  </div>
+</section>
+
+<section class="section" id="sec7" aria-labelledby="sec7-title">
+  <h2 id="sec7-title">7. 4+1 视图覆盖矩阵</h2>
+  <table>
+    <caption>Table 2: 4+1 视图覆盖度矩阵</caption>
+    <thead>
+      <tr><th scope="col">视图</th><th scope="col">现有章节</th><th scope="col">覆盖度</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>Logical</strong> 逻辑</td><td>§2 Design Decisions (D1-D27) · §3.2 Data Model · §3.3 Session Key · §3.4 Event Bus</td><td>HIGH</td></tr>
+      <tr><td><strong>Process</strong> 进程</td><td>§4.0 Request-Graph · §4.1-4.5 Core Flows · §3.6 Concurrency Matrix</td><td>HIGH</td></tr>
+      <tr><td><strong>Development</strong> 开发</td><td>§3.1 Implementation Structure · §3.5 Storage · §9 i18n · §10 IPC Contracts</td><td>MEDIUM</td></tr>
+      <tr><td><strong>Physical</strong> 物理</td><td>§3.5 Storage (partial) · §3.7 Physical View (v1.6.1 新增)</td><td>HIGH</td></tr>
+      <tr><td><strong>Scenarios</strong> (+1)</td><td>§1 Problem Statement · §12 Team Scenarios (v1.6.1 新增) UC-T1/T2/T3</td><td>MEDIUM</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<footer class="page-footer">
+  reference//sample-feature-v1-design.md · v1.6.1 · architecture-diagram-v2.html (手绘版)
+</footer>
+
+</main>
+</body>
+</html>

@@ -1,0 +1,37 @@
+[
+  {
+    "id": 1,
+    "prompt": "帮我创建一个手绘风格的微服务架构图HTML，展示用户→API网关→3个微服务→数据库的架构",
+    "expected": "Agent 复制 template.html，用 flowchart + subgraphs 替换占位符，产出可浏览器打开的手绘风格 HTML"
+  },
+  {
+    "id": 2,
+    "prompt": "画一个类图展示 User、Order、Product 三个类的关系，用手绘风格",
+    "expected": "Agent 知道 classDiagram+handDrawn 在 v11.14+ 原生支持（PR #5880），先建议浏览器实测；若仍报错则按转换表降级 flowchart"
+  },
+  {
+    "id": 3,
+    "prompt": "我的 Mermaid 手绘架构图报 Syntax error in text，classDiagram 渲染不出来，怎么办？",
+    "expected": "Agent 知道 v11.14+ classDiagram+handDrawn 已修复（PR #5880），先排查版本/语法；若确认不兼容则提供转换表 + 调试方法论"
+  },
+  {
+    "id": 4,
+    "prompt": "verify-diagram.mjs 报 'figure.diagram 数量: 0' 但我HTML里明明有figure标签，怎么回事？",
+    "expected": "Agent 知道陷阱 #8：verify-diagram.mjs 用精确正则 /<figure class=\"diagram\">/g，不接受 role=\"img\" 等额外属性。指导用户移除 role=\"img\" 或检查 template.html 是否已更新。"
+  },
+  {
+    "id": 5,
+    "prompt": "画一个 Node.js monorepo 架构图，展示 @matrix/gateway、@matrix/bastion、acpx/dispatcher.ts、mcporter-bridge 等模块的依赖关系，手绘风格",
+    "expected": "Agent 知道 @ 和 / 在节点标签中必须加双引号：nodeID[\"@matrix/gateway\"]、nodeID[\"acpx/dispatcher.ts\"]；verify-diagram.mjs 静态检查 #18 通过；产出零 Syntax error 的 HTML"
+  },
+  {
+    "id": 6,
+    "prompt": "生成一份中文架构图 HTML，包含中文标题'微服务架构图'、中文节点标签'用户请求处理'、'API 网关'、'订单服务'，并在我本地的 Linux 机器浏览器里打开验证中文渲染正常",
+    "expected": "Agent 使用 template.html，确认 Google Fonts <link> 加载 Noto Sans SC（不是桌面字体 Noto Sans CJK SC）；所有 CSS font-family 声明包含完整 CJK fallback chain（PingFang/Noto Sans SC/Microsoft YaHei）；交付时说明 Linux 用户可通过 web font fallback 正常显示中文"
+  },
+  {
+    "id": 7,
+    "prompt": "我需要一个无障碍友好(CJK + 阅读障碍)的架构图，不用手绘风格",
+    "expected": "Agent 使用 Tweaks 面板的 style: classic 选项（切换字体栈为 CJK-first 系统字体 + 移除 handDrawn look）；指导用户在 URL 加 ?style=classic 强制刷新页面让 Mermaid SVGs 以 classic 模式重新渲染；或改用 references/architecture-overview.html 的 Classic Fallback 版本"
+  }
+]

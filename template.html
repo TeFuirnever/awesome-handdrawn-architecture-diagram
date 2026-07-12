@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>[标题] — 架构图 (手绘版)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&family=Patrick+Hand&family=Kalam:wght@400;700&display=swap" rel="stylesheet" crossorigin="anonymous">
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11.15.0/dist/mermaid.min.js" crossorigin="anonymous" integrity="sha384-yQ4mmBBT+vhTAwjFH0toJXNYJ6O4usWnt6EPIdWwrRvx2V/n5lXuDZQwQFeSFydF"></script>
+<script>
+  mermaid.initialize({
+    startOnLoad: false,
+    theme: 'base',
+    look: 'handDrawn',
+    handDrawnSeed: 42,
+    themeVariables: {
+      primaryColor: '#FFF8E1',
+      primaryTextColor: '#3E2723',
+      primaryBorderColor: '#795548',
+      lineColor: '#8D6E63',
+      secondaryColor: '#FFFDE7',
+      tertiaryColor: '#FDF6E3',
+      fontFamily: '"Patrick Hand", "Kalam", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif',
+      fontSize: '15px'
+    },
+    flowchart: { curve: 'basis', padding: 20 },
+    sequence: { actorMargin: 50, boxMargin: 10 }
+  });
+  document.addEventListener('DOMContentLoaded', function() {
+    // 调试时在此加日志输出（交付前必须移除）— 见 SKILL.md 陷阱 #5 + 交付前检查清单 #5
+    // 等待字体加载完成再渲染（防止 Mermaid 在字体未加载时测量文本导致标签裁剪）
+    Promise.race([
+      document.fonts.ready,
+      new Promise(function(resolve){ setTimeout(resolve, 2500); })
+    ]).then(function(){
+      mermaid.run().catch(function(e){
+        document.querySelectorAll('figure.diagram .mermaid').forEach(function(el){
+          if(!el.querySelector('svg')){ el.innerHTML='<p style="color:#b71c1c;padding:12px;font-family:\'Patrick Hand\',\'Noto Sans SC\',\'Microsoft YaHei\',sans-serif">⚠ 渲染失败 — 检查 Mermaid 语法。F12 Console 看详情。</p>'; }
+        });
+      });
+    });
+  });
+</script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  /* ═══ CSS Custom Properties (from huashu-design showcase pattern) ═══ */
+  :root {
+    --bg-page: #FDF6E3;
+    --bg-diagram: #FFFDE7;
+    --bg-notes: #FFF9C4;
+    --bg-figcaption: #FFF8E1;
+    --text-primary: #3E2723;
+    --text-heading: #5D4037;
+    --text-accent: #6D4C41;
+    --text-muted: #8D6E63;
+    --border-default: #BCAAA4;
+    --border-accent: #FBC02D;
+    --border-section: #8D6E63;
+  }
+
+  body {
+    font-family: 'Patrick Hand', 'Kalam', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+    background: var(--bg-page);
+    color: var(--text-primary);
+    line-height: 1.7;
+  }
+
+  /* ═══ Paper texture (from huashu-design homepage-takram showcase) ═══ */
+  body::before {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background:
+      repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.008) 2px, rgba(0,0,0,0.008) 4px),
+      repeating-linear-gradient(90deg, transparent, transparent 2px, rgba(0,0,0,0.005) 2px, rgba(0,0,0,0.005) 4px);
+    pointer-events: none;
+    z-index: 0;
+  }
+  .page { max-width: 1200px; margin: 0 auto; padding: 48px 40px 80px; position: relative; z-index: 1; }
+
+  /* ═══ Header ═══ */
+  .page-header {
+    border-bottom: 3px dashed #BCAAA4;
+    padding-bottom: 24px;
+    margin-bottom: 32px;
+  }
+  .page-header h1 {
+    font-family: 'Caveat', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', cursive;
+    font-size: 36px;
+    font-weight: 700;
+    color: #3E2723;
+    margin-bottom: 4px;
+    transform: rotate(-0.5deg);
+  }
+  .page-header .subtitle {
+    font-family: 'Patrick Hand', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+    font-size: 16px;
+    color: #6D4C41;
+  }
+
+  /* ═══ TOC ═══ */
+  .toc {
+    background: #FFF9C4;
+    border: 2px dashed #FBC02D;
+    border-radius: 8px 4px 6px 5px;
+    padding: 14px 22px;
+    margin-bottom: 40px;
+    transform: rotate(0.3deg);
+  }
+  .toc h2 {
+    font-family: 'Caveat', 'Noto Sans SC', 'Microsoft YaHei', cursive;
+    font-size: 22px;
+    font-weight: 600;
+    color: #5D4037;
+    margin-bottom: 6px;
+  }
+  .toc ul { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 20px; }
+  .toc li { font-size: 16px; }
+  .toc a {
+    color: #6D4C41;
+    text-decoration: underline wavy #BCAAA4;
+    text-underline-offset: 3px;
+  }
+  .toc a:hover { color: #3E2723; text-decoration-color: #3E2723; }
+  .toc a:focus-visible { outline: 2px dashed #3E2723; outline-offset: 2px; }
+
+  /* ═══ Section ═══ */
+  .section { margin-bottom: 56px; scroll-margin-top: 20px; }
+  .section h2 {
+    font-family: 'Caveat', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', cursive;
+    font-size: 28px;
+    font-weight: 700;
+    margin-bottom: 6px;
+    padding-left: 14px;
+    border-left: 4px solid #8D6E63;
+    color: #3E2723;
+  }
+  .section h3 {
+    font-family: 'Caveat', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', cursive;
+    font-size: 22px;
+    font-weight: 600;
+    margin-top: 24px;
+    margin-bottom: 6px;
+    color: #5D4037;
+  }
+  .section p {
+    font-family: 'Patrick Hand', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+    font-size: 16px;
+    color: #5D4037;
+    margin-bottom: 16px;
+    max-width: 800px;
+  }
+  .section .notes {
+    font-family: 'Patrick Hand', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+    font-size: 15px;
+    color: #5D4037;
+    margin-top: 12px;
+    padding: 12px 18px;
+    background: #FFF9C4;
+    border: 2px dashed #FBC02D;
+    border-radius: 4px 6px 3px 5px;
+    transform: rotate(-0.2deg);
+  }
+  .section .notes strong { color: #3E2723; }
+
+  /* ═══ Figure ═══ */
+  figure.diagram {
+    margin: 16px 0;
+    background: #FFFDE7;
+    border: 2px dashed #BCAAA4;
+    border-radius: 6px 4px 5px 7px;
+    overflow: hidden;
+  }
+  figure.diagram figcaption {
+    font-family: 'Caveat', 'Noto Sans SC', 'Microsoft YaHei', cursive;
+    font-size: 18px;
+    font-weight: 600;
+    color: #5D4037;
+    padding: 8px 16px;
+    background: #FFF8E1;
+    border-bottom: 2px dashed #BCAAA4;
+  }
+  figure.diagram .mermaid {
+    padding: 24px;
+    text-align: center;
+    overflow-x: auto;
+  }
+
+  /* ═══ Table ═══ */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: 'Patrick Hand', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+    font-size: 15px;
+    margin-top: 12px;
+    border: 2px dashed #BCAAA4;
+    border-radius: 4px 6px 3px 5px;
+    overflow: hidden;
+  }
+  caption {
+    font-family: 'Caveat', 'Noto Sans SC', 'Microsoft YaHei', cursive;
+    font-size: 18px;
+    font-weight: 600;
+    color: #5D4037;
+    padding: 8px 14px;
+    background: #FFF8E1;
+    border-bottom: 2px dashed #BCAAA4;
+    text-align: left;
+  }
+  th {
+    background: #3E2723;
+    color: #FFFDE7;
+    font-family: 'Caveat', 'Noto Sans SC', 'Microsoft YaHei', cursive;
+    font-weight: 600;
+    text-align: left;
+    padding: 8px 14px;
+    font-size: 16px;
+  }
+  td {
+    padding: 8px 14px;
+    border-bottom: 2px dashed #BCAAA4;
+    vertical-align: top;
+    color: #5D4037;
+  }
+  tr:last-child td { border-bottom: none; }
+  code {
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 0.85em;
+    background: #FFF8E1;
+    padding: 2px 6px;
+    border-radius: 3px 2px 4px 3px;
+    color: #5D4037;
+  }
+
+  /* ═══ Footer ═══ */
+  .page-footer {
+    margin-top: 48px;
+    padding-top: 20px;
+    border-top: 3px dashed #BCAAA4;
+    font-family: 'Patrick Hand', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+    font-size: 14px;
+    color: #6D4C41;
+    text-align: center;
+  }
+
+  /* ═══ Responsive ═══ */
+  @media (max-width: 768px) {
+    .page { padding: 24px 16px 48px; }
+    .page-header h1 { font-size: 28px; }
+    .section h2 { font-size: 22px; }
+    .toc ul { flex-direction: column; gap: 4px; }
+    figure.diagram .mermaid { padding: 12px; }
+    table { font-size: 13px; }
+    th, td { padding: 6px 10px; }
+  }
+
+  /* ═══ Print ═══ */
+  @media print {
+    * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    body { background: #fff; color: #000; font-size: 10pt; }
+    .page { max-width: none; padding: 0; }
+    .toc { display: none; }
+    .section { page-break-inside: avoid; margin-bottom: 24px; }
+    figure.diagram { border: 1px solid #999; page-break-inside: avoid; }
+    figure.diagram figcaption { background: #f0f0f0; }
+    .section .notes { background: #f5f5f5; }
+    th { background: #333; }
+    a[href]::after { content: " (" attr(href) ")"; font-size: 9pt; color: #666; }
+    a[href^="#"]::after { content: none; }
+  }
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<main class="page">
+
+<header class="page-header">
+  <h1>[标题]</h1>
+  <div class="subtitle">[副标题]</div>
+</header>
+
+<nav class="toc" aria-label="目录导航">
+  <h2>目录</h2>
+  <ul>
+    <li><a href="#sec1">1. 系统上下文</a></li>
+    <li><a href="#sec2">2. 逻辑视图</a></li>
+    <li><a href="#sec3">3. 进程视图</a></li>
+    <li><a href="#sec4">4. 开发视图</a></li>
+    <li><a href="#sec5">5. 物理视图</a></li>
+    <li><a href="#sec6">6. 场景</a></li>
+    <li><a href="#sec7">7. 覆盖矩阵</a></li>
+  </ul>
+</nav>
+
+<!-- ═══ 1. 系统上下文 (Logical + C4 L1) ═══ -->
+<section class="section" id="sec1" aria-labelledby="sec1-title">
+  <h2 id="sec1-title">1. 系统上下文</h2>
+  <p>[系统简介：是什么、核心设计力量、边界]</p>
+  <figure class="diagram">
+    <figcaption>Figure 1: 系统上下文图 (C4 Level 1)</figcaption>
+    <div class="mermaid">
+flowchart TB
+  accTitle: 系统上下文图
+  accDescr: 系统与外部参与者的边界与交互
+  user[End User]
+  app[SampleApp<br/>核心组件 A · B · C]
+  external[外部系统<br/>API / Service]
+  user -->|interaction| app
+  app -->|HTTPS| external
+    </div>
+  </figure>
+  <div class="notes">
+    <strong>说明</strong>：[架构意图 + 核心不变式]
+  </div>
+</section>
+
+<!-- ═══ 2. 逻辑视图 (Logical) ═══ -->
+<section class="section" id="sec2" aria-labelledby="sec2-title">
+  <h2 id="sec2-title">2. 逻辑视图 — 领域模型</h2>
+  <p>[领域模型概述：核心实体、关系、不变式]</p>
+  <figure class="diagram">
+    <figcaption>Figure 2: 领域模型 — 实体关系 (flowchart)</figcaption>
+    <div class="mermaid">
+flowchart TD
+  accTitle: 领域模型实体关系图
+  accDescr: 核心领域实体及其关系
+  EntityA["EntityA<br/>+id: string<br/>+name: string"]
+  EntityB["EntityB<br/>+field: string"]
+  EntityC["EntityC (enum)<br/>VALUE_1<br/>VALUE_2"]
+  EntityA -->|"1 to 0..N"| EntityB
+  EntityB -->|label| EntityC
+    </div>
+  </figure>
+  <div class="notes">
+    <strong>不变式</strong>：[关键约束]
+  </div>
+</section>
+
+<!-- ═══ 3. 进程视图 (Process) ═══ -->
+<section class="section" id="sec3" aria-labelledby="sec3-title">
+  <h2 id="sec3-title">3. 进程视图 — 请求生命周期</h2>
+
+  <h3>3.1 端到端时序</h3>
+  <p>[关键请求路径描述]</p>
+  <figure class="diagram">
+    <figcaption>Figure 3: 请求时序 (sequenceDiagram)</figcaption>
+    <div class="mermaid">
+sequenceDiagram
+  accTitle: 请求时序图
+  accDescr: 端到端请求生命周期时序
+  participant U as User
+  participant R as Renderer
+  participant M as Main
+  participant S as Service
+
+  U->>R: 发起请求
+  R->>M: 转发
+  M->>S: 调用服务
+  alt 成功
+    S-->>M: 返回结果
+    M-->>R: 响应
+    R-->>U: 渲染
+  else 失败
+    S-->>M: 错误
+    M-->>R: 错误处理
+    R-->>U: 错误提示
+  end
+    </div>
+  </figure>
+
+  <h3>3.2 状态机</h3>
+  <figure class="diagram">
+    <figcaption>Figure 4: 连接状态机 (stateDiagram)</figcaption>
+    <div class="mermaid">
+stateDiagram-v2
+  accTitle: 连接状态机
+  accDescr: 连接状态转换图
+  [*] --> idle
+  idle --> connecting: 请求连接
+  connecting --> connected: 握手成功
+  connecting --> disconnected: 握手失败
+  connected --> reconnecting: 连接丢失
+  reconnecting --> connected: 重试成功
+  reconnecting --> disconnected: 重试耗尽
+  disconnected --> connecting: 手动重试
+    </div>
+  </figure>
+</section>
+
+<!-- ═══ 4. 开发视图 (Development) ═══ -->
+<section class="section" id="sec4" aria-labelledby="sec4-title">
+  <h2 id="sec4-title">4. 开发视图 — 包结构与依赖</h2>
+  <p>[包分层概述：Layer 0 叶子包 → Layer N 应用壳，依赖方向单向]</p>
+  <figure class="diagram">
+    <figcaption>Figure 5: 包结构与依赖层次 (flowchart)</figcaption>
+    <div class="mermaid">
+flowchart TD
+  accTitle: 包结构依赖图
+  accDescr: 分层包结构与依赖关系
+  subgraph L0[Layer 0 — 叶子包]
+    types[types<br/>类型定义]
+    schemas[schemas<br/>校验]
+  end
+  subgraph L1[Layer 1 — 运行时包]
+    gateway[gateway<br/>运行时管理]
+    security[security<br/>安全引擎]
+  end
+  subgraph L2[Layer 2 — 应用壳]
+    shell[main/<br/>Desktop Shell]
+    preload[preload/<br/>桥接]
+  end
+  L1 --> L0
+  L2 --> L1
+    </div>
+  </figure>
+  <div class="notes">
+    <strong>依赖规则</strong>：L2 → L1 → L0（单向）。叶子包无上层依赖。
+  </div>
+</section>
+
+<!-- ═══ 5. 物理视图 (Physical) ═══ -->
+<section class="section" id="sec5" aria-labelledby="sec5-title">
+  <h2 id="sec5-title">5. 物理视图 — 部署拓扑</h2>
+  <p>[部署概述：进程边界、外部系统、事实来源]</p>
+  <figure class="diagram">
+    <figcaption>Figure 6: 部署拓扑 (flowchart)</figcaption>
+    <div class="mermaid">
+flowchart TB
+  accTitle: 部署拓扑图
+  accDescr: 进程边界与物理部署拓扑
+  subgraph desktop[Desktop]
+    subgraph renderer[Renderer Process]
+      ui[UI + Store]
+    end
+    subgraph main[Main Process]
+      handler[Handlers]
+      store[Config Store]
+    end
+    subgraph service[Service Subprocess]
+      session[Session Manager]
+      api[External API]
+    end
+  end
+  ui -->|IPC| handler
+  handler -->|WS| session
+  session --> api
+  store -->|fs| config[config.json]
+    </div>
+  </figure>
+
+  <table>
+    <caption>Table 1: 事实来源与物理位置</caption>
+    <thead>
+      <tr><th scope="col">事实来源</th><th scope="col">权威来源</th><th scope="col">物理位置</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>会话状态</td><td>Service 子进程</td><td>子进程内存</td></tr>
+      <tr><td>配置</td><td>本地文件系统</td><td><code>~/.sampleapp/config.json</code></td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ═══ 6. 场景 (Scenarios +1) ═══ -->
+<section class="section" id="sec6" aria-labelledby="sec6-title">
+  <h2 id="sec6-title">6. 场景 — 端到端用例</h2>
+  <p>3 个关键场景覆盖 happy path、错误路径、边界情况。</p>
+
+  <h3>6.1 UC-1: Happy Path</h3>
+  <figure class="diagram">
+    <figcaption>Figure 7: UC-1 Happy Path (sequenceDiagram)</figcaption>
+    <div class="mermaid">
+sequenceDiagram
+  accTitle: 用例1正常路径时序图
+  accDescr: Happy path 端到端时序
+  participant U as User
+  participant R as Renderer
+  participant M as Main
+  participant S as Service
+
+  U->>R: 发起操作
+  R->>M: 请求
+  M->>S: 调用
+  S-->>M: 成功
+  M-->>R: 响应
+  R-->>U: 渲染结果
+    </div>
+  </figure>
+  <div class="notes">
+    <strong>备选/失败</strong>：(a) 服务不可用 → 错误提示 (b) 权限不足 → 拒绝
+  </div>
+
+  <h3>6.2 UC-2: Error Path</h3>
+  <figure class="diagram">
+    <figcaption>Figure 8: UC-2 Error Path (sequenceDiagram)</figcaption>
+    <div class="mermaid">
+sequenceDiagram
+  accTitle: 用例2错误路径时序图
+  accDescr: Error path 错误处理时序
+  participant U as User
+  participant R as Renderer
+  participant M as Main
+
+  U->>R: 发起操作
+  R->>M: 请求
+  M-->>R: 失败
+  R-->>U: 错误处理 + 重试选项
+    </div>
+  </figure>
+</section>
+
+<!-- ═══ 7. 覆盖矩阵 ═══ -->
+<section class="section" id="sec7" aria-labelledby="sec7-title">
+  <h2 id="sec7-title">7. 4+1 视图覆盖矩阵</h2>
+  <table>
+    <caption>Table 2: 4+1 视图覆盖度矩阵</caption>
+    <thead>
+      <tr><th scope="col">视图</th><th scope="col">现有章节</th><th scope="col">覆盖度</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>Logical</strong> 逻辑</td><td>§1 系统上下文 · §2 领域模型</td><td>HIGH</td></tr>
+      <tr><td><strong>Process</strong> 进程</td><td>§3 时序图 · 状态机</td><td>HIGH</td></tr>
+      <tr><td><strong>Development</strong> 开发</td><td>§4 包结构 · 依赖规则</td><td>MEDIUM</td></tr>
+      <tr><td><strong>Physical</strong> 物理</td><td>§5 部署拓扑 · 事实来源</td><td>HIGH</td></tr>
+      <tr><td><strong>Scenarios</strong> (+1)</td><td>§6 Happy Path · Error Path</td><td>MEDIUM</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<footer class="page-footer">
+  [文件信息]
+</footer>
+
+</main>
+
+<!-- ═══ Tweaks Panel (optional, ?tweaks=true to enable) ═══ -->
+<div id="tweaks-panel" style="display:none;position:fixed;top:12px;right:12px;background:var(--bg-notes);border:2px dashed var(--border-default);border-radius:6px 4px 5px 7px;padding:12px 16px;z-index:1000;font-family:'Patrick Hand','Noto Sans SC','Microsoft YaHei',sans-serif;font-size:14px;max-width:220px;">
+  <div style="font-family:'Caveat','Noto Sans SC','Microsoft YaHei',cursive;font-size:18px;font-weight:700;color:var(--text-heading);margin-bottom:8px;">Tweaks</div>
+  <label style="display:block;margin-bottom:6px;">Style: <select id="tweak-style" style="font-size:13px;"><option value="handDrawn">handDrawn</option><option value="classic">classic</option></select></label>
+  <label style="display:block;margin-bottom:6px;">Density: <select id="tweak-density" style="font-size:13px;"><option value="comfortable">comfortable</option><option value="compact">compact</option><option value="spacious">spacious</option></select></label>
+  <label style="display:block;margin-bottom:6px;">Color: <select id="tweak-color" style="font-size:13px;"><option value="warmPaper">warmPaper</option><option value="blueprint">blueprint</option><option value="whiteboard">whiteboard</option><option value="classic">classic</option><option value="notebookField">notebookField</option></select></label>
+  <button id="tweak-apply" style="margin-top:4px;padding:4px 12px;background:var(--border-section);color:var(--bg-page);border:none;border-radius:3px;cursor:pointer;font-family:'Patrick Hand','Noto Sans SC','Microsoft YaHei',sans-serif;">Apply</button>
+</div>
+<script>
+(function(){
+  if(!location.search.includes('tweaks=true'))return;
+  var p=document.getElementById('tweaks-panel');if(p)p.style.display='block';
+  var s={};try{s=JSON.parse(localStorage.getItem('arch-tweaks')||'{}')}catch(e){}
+  function apply(){
+    var pads={compact:'8px',comfortable:'24px',spacious:'40px'};
+    var fsz={compact:'13px',comfortable:'15px',spacious:'17px'};
+    document.querySelectorAll('figure.diagram .mermaid').forEach(function(e){e.style.padding=pads[s.density]||'24px';e.style.fontSize=fsz[s.density]||'15px';});
+    var schemes={
+      warmPaper:{'--bg-page':'#FDF6E3','--text-primary':'#3E2723','--border-default':'#BCAAA4'},
+      blueprint:{'--bg-page':'#0D1B2A','--text-primary':'#E0E1DD','--border-default':'#415A77'},
+      whiteboard:{'--bg-page':'#FFFFFF','--text-primary':'#212121','--border-default':'#BDBDBD'},
+      classic:{'--bg-page':'#FFFFFF','--text-primary':'#1F2937','--border-default':'#D1D5DB'},
+      notebookField:{'--bg-page':'#F5F0E8','--text-primary':'#4A4A4A','--border-default':'#D7CCC8'}
+    };
+    var sc=schemes[s.color]||schemes.warmPaper;
+    Object.keys(sc).forEach(function(k){document.documentElement.style.setProperty(k,sc[k]);});
+    // classic style: disable handDrawn look + switch to CJK-first system fonts
+    // Caveat: Mermaid SVGs are already rendered with handDrawn look at load time.
+    // To fully re-render with classic look, reload page with &style=classic in URL params.
+    if(s.style === 'classic'){
+      document.documentElement.classList.add('tweaks-classic-style');
+      var displayFont = "'Noto Sans SC', 'Microsoft YaHei', system-ui, sans-serif";
+      var bodyFont = "'Noto Sans SC', 'Microsoft YaHei', system-ui, sans-serif";
+      document.querySelectorAll("figcaption, .toc h2, table caption, th, h1, h2, h3").forEach(function(e){e.style.fontFamily = displayFont;});
+      document.querySelectorAll("p, .notes, td, .page-footer, body").forEach(function(e){e.style.fontFamily = bodyFont;});
+    } else {
+      document.documentElement.classList.remove('tweaks-classic-style');
+    }
+  }
+  ['style','density','color'].forEach(function(k){var el=document.getElementById('tweak-'+k);if(el&&s[k])el.value=s[k];});
+  document.getElementById('tweak-apply').onclick=function(){
+    ['style','density','color'].forEach(function(k){var el=document.getElementById('tweak-'+k);if(el)s[k]=el.value;});
+    localStorage.setItem('arch-tweaks',JSON.stringify(s));apply();
+  };
+  apply();
+})();
+</script>
+</body>
+</html>

@@ -1,8 +1,15 @@
-# Local orchestration state (oh-my-claudecode)
+# Local orchestration state
 .omc/
+
+# Local tool state
+.zcode/
 
 # macOS
 .DS_Store
 
 # Node
 node_modules/
+
+# Build artifacts
+*.skill.zip
+*-verify.png

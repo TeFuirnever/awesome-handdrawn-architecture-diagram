@@ -266,7 +266,7 @@ v10 **不存在** `look` 属性；v11.0.0+ 引入。v11.14.0+ 新增 svg2roughjs
 
 **Phase A · 准备**（输入：diagram_plan + 用户确认 → 输出：目标位置的 template.html 副本）：复制 `template.html` 到目标位置（如 `docs/[模块]/[名称].html`）→ 确认副本可浏览器打开
 
-🔴 **CHECKPOINT · 模板验证**：运行 `node scripts/verify-diagram.mjs <copy>` — 确认 17/17 通过后再进 Phase B。未通过 = 模板损坏或版本不匹配，修复后再继续。
+🔴 **CHECKPOINT · 模板验证**：运行 `node scripts/verify-diagram.mjs <copy>` — 确认 20/20 通过后再进 Phase B。未通过 = 模板损坏或版本不匹配，修复后再继续。
 
 **Phase B · 定制**（输入：template.html 副本 + 真实架构数据 → 输出：填充后的 HTML）：替换 `[标题]`、`[副标题]`、各 section 的 Mermaid 代码和注释。图表类型：✅ `flowchart` / `sequenceDiagram` / `stateDiagram-v2` / `classDiagram`(v11.14+，需实测，见陷阱 #1)
 
@@ -397,7 +397,7 @@ template.html 已按 4+1 结构组织 7 个 section。
 | Mermaid 配置 / classDiagram 转换 / 踩坑时间线 / WCAG | `references/architecture-diagram-style-guide.md` |
 | **风格目录（5 种架构图风格 DNA + 温度系统）** | `references/style-catalog.md` |
 | **陷阱 3-7 细节（兼容性矩阵 / 语法限制 / 调试 / GitHub / CJK）** | `references/known-issues.md` |
-| 自动验证（静态 17 项 + Playwright + 多视口） | `node scripts/verify-diagram.mjs <html> [--viewports]` |
+| 自动验证（静态 20 项 + Playwright + 多视口） | `node scripts/verify-diagram.mjs <html> [--viewports]` |
 | 参考实现（手绘风 4+1） | `references/architecture-diagram-v2.html` |
 | 参考实现（SampleApp 4+1 手绘风） | `references/architecture-overview.html` |
 | HTML 模板（CSS/配置 SSOT + Tweaks 面板） | `template.html`（`?tweaks=true` 启用） |

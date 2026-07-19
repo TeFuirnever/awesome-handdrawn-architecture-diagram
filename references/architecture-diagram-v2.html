@@ -31,8 +31,12 @@
     Promise.race([
       document.fonts.ready,
       new Promise(function(resolve){ setTimeout(resolve, 2500); })
-    ]).then(function(){ mermaid.run(); }).catch(function(err) {
-      console.error('[Mermaid] render failed:', err.message || err);
+    ]).then(function(){
+      mermaid.run().catch(function(e){
+        document.querySelectorAll('figure.diagram .mermaid').forEach(function(el){
+          if(!el.querySelector('svg')){ el.innerHTML='<p style="color:#b71c1c;padding:12px;font-family:\'Patrick Hand\',\'Noto Sans SC\',\'Microsoft YaHei\',sans-serif">⚠ 渲染失败 — 检查 Mermaid 语法。F12 Console 看详情。</p>'; }
+        });
+      });
     });
   });
 </script>
@@ -63,7 +67,7 @@
   .page-header .subtitle {
     font-family: 'Patrick Hand', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
     font-size: 16px;
-    color: #8D6E63;
+    color: #6D4C41;
   }
 
   /* ═══ TOC ═══ */
@@ -207,7 +211,7 @@
     border-top: 3px dashed #BCAAA4;
     font-family: 'Patrick Hand', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
     font-size: 14px;
-    color: #8D6E63;
+    color: #6D4C41;
     text-align: center;
   }
 
@@ -233,6 +237,7 @@
     .section .notes { background: #f5f5f5; }
     th { background: #333; }
     a[href]::after { content: " (" attr(href) ")"; font-size: 9pt; color: #666; }
+    a[href^="#"]::after { content: none; }
   }
 </style>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
@@ -266,6 +271,8 @@
     <figcaption>Figure 1: Team 功能系统上下文</figcaption>
     <div class="mermaid">
 flowchart LR
+  accTitle: Team 功能系统上下文图
+  accDescr: Team 功能与外部系统的边界及交互
   user[End User]
   teamChat[Team Chat 页面]
   mainProc[Electron Main Process]
@@ -294,6 +301,8 @@ flowchart LR
     <figcaption>Figure 2: 领域模型 — 实体关系 (flowchart)</figcaption>
     <div class="mermaid">
 flowchart TD
+  accTitle: 领域模型实体关系图
+  accDescr: Team 及相关实体的核心字段与关系
   Team["Team<br/>+id: string<br/>+name: string<br/>+description: string<br/>+memberEmployeeIds: string[]<br/>+dispatchMode: string<br/>+createdAt: number<br/>+updatedAt: number"]
   SendParams["SendParams<br/>+teamId: string<br/>+content: string<br/>+targetEmployeeIds: string[]<br/>+attachmentIds: string[]"]
   ResolvedTarget["ResolvedTarget<br/>+employeeId: string<br/>+agentId: string<br/>+sessionKey: string<br/>+status: string"]
@@ -322,6 +331,8 @@ flowchart TD
     <figcaption>Figure 3: feature:send 端到端请求时序 (sequenceDiagram)</figcaption>
     <div class="mermaid">
 sequenceDiagram
+  accTitle: feature:send 端到端请求时序图
+  accDescr: feature:send 请求从 Renderer 到 AI Provider 的端到端时序
   participant U as User
   participant R as Renderer
   participant P as Preload
@@ -363,6 +374,8 @@ sequenceDiagram
     <figcaption>Figure 4: Fan-In Streaming 状态机 (stateDiagram)</figcaption>
     <div class="mermaid">
 stateDiagram-v2
+  accTitle: Fan-In Streaming 状态机
+  accDescr: 多路 streaming 聚合的状态转换图
   [*] --> streaming: startStreaming
   streaming --> complete: final event
   streaming --> failed: error / aborted event
@@ -381,6 +394,8 @@ stateDiagram-v2
     <figcaption>Figure 5: 并发控制矩阵 — guard + 限流 (flowchart)</figcaption>
     <div class="mermaid">
 flowchart TD
+  accTitle: 并发控制矩阵图
+  accDescr: guard 与限流协同防止并发冲突与过载
   sendReq["feature:send 请求"]
   snapshot[成员快照 + re-check<br/>TOCTOU 防护]
   SecurityEngineGate{SecurityEngine 检查}
@@ -414,6 +429,8 @@ flowchart TD
     <figcaption>Figure 6: 包结构与依赖层次 (flowchart)</figcaption>
     <div class="mermaid">
 flowchart TD
+  accTitle: 包结构依赖层次图
+  accDescr: 分层包结构及依赖关系
   subgraph pureLayer["packages/sample-feature/ — 纯逻辑层"]
     types[types.ts<br/>Team, SendParams,<br/>TargetOutcome, ErrorKind]
     schemas[schemas.ts<br/>Zod SSOT]
@@ -470,6 +487,8 @@ flowchart TD
     <figcaption>Figure 7: 部署拓扑 — 3 进程边界 + 文件系统 (flowchart)</figcaption>
     <div class="mermaid">
 flowchart TB
+  accTitle: 部署拓扑图
+  accDescr: 3 进程边界与本地文件系统部署拓扑
   subgraph desktop[Windows Desktop]
     subgraph rendererProc[Renderer Process · 沙箱化]
       teamChatUI[TeamChat 页面]
@@ -531,6 +550,8 @@ flowchart TB
     <figcaption>Figure 8: UC-T1 并行派发 happy path (sequenceDiagram)</figcaption>
     <div class="mermaid">
 sequenceDiagram
+  accTitle: UC-T1 并行派发时序图
+  accDescr: 并行派发 happy path 端到端时序
   participant U as User
   participant R as Renderer
   participant M as Main IPC
@@ -563,6 +584,8 @@ sequenceDiagram
     <figcaption>Figure 9: UC-T2 @mention 子集 + SecurityEngine 阻断 (sequenceDiagram)</figcaption>
     <div class="mermaid">
 sequenceDiagram
+  accTitle: UC-T2 SecurityEngine 阻断时序图
+  accDescr: @mention 子集发送被 SecurityEngine 阻断的时序
   participant U as User
   participant R as Renderer
   participant M as Main IPC
@@ -586,6 +609,8 @@ sequenceDiagram
     <figcaption>Figure 10: UC-T3 Sequential 链式中途失败 (sequenceDiagram)</figcaption>
     <div class="mermaid">
 sequenceDiagram
+  accTitle: UC-T3 Sequential 链式失败时序图
+  accDescr: Sequential 链式中途失败的处理时序
   participant U as User
   participant R as Renderer
   participant M as Main IPC

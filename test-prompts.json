@@ -17,7 +17,7 @@
   {
     "id": 4,
     "prompt": "verify-diagram.mjs 报 'figure.diagram 数量: 0' 但我HTML里明明有figure标签，怎么回事？",
-    "expected": "Agent 知道陷阱 #8：verify-diagram.mjs 用精确正则 /<figure class=\"diagram\">/g，不接受 role=\"img\" 等额外属性。指导用户移除 role=\"img\" 或检查 template.html 是否已更新。"
+    "expected": "Agent 知道交付前检查清单 #9：verify-diagram.mjs 用精确正则 /<figure class=\"diagram\">/g，不接受 role=\"img\" 等额外属性。指导用户移除 role=\"img\" 或检查 template.html 是否已更新。"
   },
   {
     "id": 5,

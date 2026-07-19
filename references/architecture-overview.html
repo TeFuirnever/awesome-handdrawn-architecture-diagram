@@ -31,8 +31,12 @@
     Promise.race([
       document.fonts.ready,
       new Promise(function(resolve){ setTimeout(resolve, 2500); })
-    ]).then(function(){ mermaid.run(); }).catch(function(err) {
-      console.error('[Mermaid] render failed:', err.message || err);
+    ]).then(function(){
+      mermaid.run().catch(function(e){
+        document.querySelectorAll('figure.diagram .mermaid').forEach(function(el){
+          if(!el.querySelector('svg')){ el.innerHTML='<p style="color:#b71c1c;padding:12px;font-family:\'Patrick Hand\',\'Noto Sans SC\',\'Microsoft YaHei\',sans-serif">⚠ 渲染失败 — 检查 Mermaid 语法。F12 Console 看详情。</p>'; }
+        });
+      });
     });
   });
 </script>
@@ -63,7 +67,7 @@
   .page-header .subtitle {
     font-family: 'Patrick Hand', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
     font-size: 16px;
-    color: #8D6E63;
+    color: #6D4C41;
   }
 
   /* ═══ TOC ═══ */
@@ -207,7 +211,7 @@
     border-top: 3px dashed #BCAAA4;
     font-family: 'Patrick Hand', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
     font-size: 14px;
-    color: #8D6E63;
+    color: #6D4C41;
     text-align: center;
   }
 
@@ -274,6 +278,8 @@
     <figcaption>Figure 1: 系统上下文 C4 Level 1</figcaption>
     <div class="mermaid">
 flowchart TB
+  accTitle: 系统上下文图
+  accDescr: 系统与外部参与者的边界及交互
   user[End User]
   app[SampleApp 桌面应用<br/>Electron + React AI 助手<br/>Gateway · SecurityEngine · AuditService · ToolProxy · IPC]
   oc["Runtime 运行时<br/>Spawn subprocess · WS JSON-RPC<br/>Session/Tool/MCP 管理"]
@@ -295,6 +301,8 @@ flowchart TB
     <figcaption>Figure 2: Container 图 (C4 Level 2)</figcaption>
     <div class="mermaid">
 flowchart TB
+  accTitle: Container 图
+  accDescr: 容器层级结构与交互关系
   subgraph desktop[Windows 桌面]
     subgraph matrixApp[SampleApp 应用]
       renderer[Electron 渲染进程<br/>React UI · Zustand Store<br/>通过 Preload 消费 IPC]
@@ -464,6 +472,8 @@ flowchart TB
     <figcaption>Figure 3: 能力边界图</figcaption>
     <div class="mermaid">
 flowchart TB
+  accTitle: 能力边界图
+  accDescr: 安全治理横切门控与能力边界
   subgraph security["安全治理 — 横切门控 (non-bypassable)"]
     conv["对话 Conversation<br/>中心能力 — OC 是权威"]
     chan["通道集成"]
@@ -522,6 +532,8 @@ flowchart TB
     <figcaption>Figure 4: Gateway 连接状态机</figcaption>
     <div class="mermaid">
 stateDiagram-v2
+  accTitle: Gateway 连接状态机
+  accDescr: Gateway 连接的状态转换图
   [*] --> idle
   idle --> connecting: 请求连接
   connecting --> connected: 握手成功
@@ -664,6 +676,8 @@ stateDiagram-v2
     <figcaption>Figure 5: UC-1 对话请求链路</figcaption>
     <div class="mermaid">
 flowchart LR
+  accTitle: UC-1 对话请求链路图
+  accDescr: 用户对话请求端到端链路
   U[End User] --> R[Renderer] --> P[Preload] --> M[Main IPC] --> GM[GatewayManager] -->   OC["Runtime :18080"] --> AI[AI Provider]
     </div>
   </figure>
@@ -674,6 +688,8 @@ flowchart LR
     <figcaption>Figure 6: UC-6 安全确认链路</figcaption>
     <div class="mermaid">
 flowchart LR
+  accTitle: UC-6 安全确认链路图
+  accDescr: 工具调用安全审计与风险确认链路
   TC[Agent tool call] --> AP[Audit Plugin] --> RE[规则引擎] --> RISK{Medium+ 风险}
   RISK -->|Yes|   AS["AuditService :18090"]
   AS --> MI[Main IPC]
@@ -734,6 +750,8 @@ flowchart LR
     <figcaption>Figure 7: 包分层架构</figcaption>
     <div class="mermaid">
 flowchart TB
+  accTitle: 包分层架构图
+  accDescr: 分层包结构与依赖方向
   subgraph L0[Layer 0 — 叶子包]
     sharedTypes["@app/shared-types"]
     ipcContracts["@app/ipc-contracts"]
@@ -834,6 +852,8 @@ flowchart TB
     <figcaption>Figure 8: 部署拓扑图</figcaption>
     <div class="mermaid">
 flowchart TB
+  accTitle: 部署拓扑图
+  accDescr: Windows 桌面进程与外部服务部署拓扑
   subgraph win["Windows 桌面"]
     subgraph nsis["NSIS 安装包 (捆绑)"]
       app["Electron 应用<br/>dist/ + dist-electron/"]

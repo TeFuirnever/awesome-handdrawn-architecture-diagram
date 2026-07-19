@@ -306,8 +306,8 @@ flowchart TB
   accTitle: 系统上下文图
   accDescr: 系统与外部参与者的边界与交互
   user[End User]
-  app[SampleApp<br/>核心组件 A · B · C]
-  external[外部系统<br/>API / Service]
+  app["SampleApp<br/>核心组件 A · B · C"]
+  external["外部系统<br/>API / Service"]
   user -->|interaction| app
   app -->|HTTPS| external
     </div>
@@ -409,8 +409,8 @@ flowchart TD
     security[security<br/>安全引擎]
   end
   subgraph L2[Layer 2 — 应用壳]
-    shell[main/<br/>Desktop Shell]
-    preload[preload/<br/>桥接]
+    shell["main/<br/>Desktop Shell"]
+    preload["preload/<br/>桥接"]
   end
   L1 --> L0
   L2 --> L1
